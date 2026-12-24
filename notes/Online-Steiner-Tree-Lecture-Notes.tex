@@ -1,0 +1,1248 @@
+% !TeX program = pdflatex
+% Run pdflatex twice. This file contains all figures, data points, and references.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm,top=23mm,bottom=24mm,headheight=15pt,headsep=12pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx}
+\usepackage{tikz,caption,fancyhdr,enumitem,algpseudocode}
+\usetikzlibrary{arrows.meta,calc,positioning,backgrounds,decorations.pathreplacing}
+\usepackage[unicode,hidelinks,bookmarksopen,bookmarksnumbered]{hyperref}
+\usepackage{bookmark}
+\hypersetup{pdftitle={Online Steiner Tree},pdfauthor={Ruiyang Li},
+ pdfsubject={Online Algorithms, Lecture Notes++},
+ pdfkeywords={online Steiner tree, competitive analysis, irrevocable decisions, KV cache}}
+\pagestyle{fancy}\fancyhf{}
+\newcommand{\rheadtext}{Lecture Notes++}
+\fancyhead[L]{\small\itshape Online Steiner Tree}
+\fancyhead[R]{\small\normalfont\rheadtext}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\fancypagestyle{firstpage}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\linespread{1.105}
+\setlength{\parindent}{1.4em}
+\setlength{\parskip}{3pt plus 1pt minus .5pt}
+\setlength{\emergencystretch}{1.65em}
+\setlength{\jot}{3.5pt}
+\AtBeginDocument{\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{4pt}}
+\captionsetup{font=small,labelfont=bf,labelsep=period,skip=6pt,hypcap=false}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{7pt}
+\setlist[enumerate]{leftmargin=1.85em,topsep=4pt,itemsep=3pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.6em,topsep=4pt,itemsep=3pt,parsep=0pt}
+\newcommand{\nextsection}[2]{\clearpage\renewcommand{\rheadtext}{#1}\section{#2}}
+\newcommand{\continued}[2]{\clearpage\renewcommand{\rheadtext}{#1}\subsection{#2}}
+\newcommand{\topic}[1]{\par\addvspace{9pt}\noindent{\large\bfseries #1}\par\nobreak\vspace{1pt}\noindent\ignorespaces}
+\newcommand{\lead}[1]{\par\addvspace{6pt}\noindent\textbf{#1}\enspace\ignorespaces}
+\newcommand{\OPT}{\mathrm{OPT}}
+\newcommand{\ALG}{\mathrm{ALG}}
+\newcommand{\MST}{\mathrm{MST}}
+\newcommand{\Greedy}{\mathrm{Greedy}}
+\newcommand{\cratio}{\operatorname{CR}}
+\newcommand{\vgap}{g_{\rm V}}
+\newcommand{\egap}{g_{\rm E}}
+\newcommand{\gap}{g}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\fig}[1]{\captionof{figure}{#1}}
+\newcommand{\tablecap}[1]{\captionof{table}{#1}}
+\newcommand{\cmd}[1]{{\small\ttfamily #1}}
+\newenvironment{visual}{\par\addvspace{8pt}\begingroup\centering\setlength{\parskip}{0pt}}{\par\endgroup\addvspace{6pt}}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\raggedbottom
+\tikzset{
+ target/.style={circle,draw,fill=black,text=white,minimum size=17pt,inner sep=0pt,font=\small\bfseries},
+ junction/.style={circle,draw,fill=white,minimum size=15pt,inner sep=0pt,font=\small},
+ unused/.style={draw=black!53,dash pattern=on 2.1pt off 1.8pt,line width=.65pt},
+ built/.style={draw=black,line width=1.65pt,line cap=round,line join=round},
+ weight/.style={fill=white,inner sep=1.2pt,font=\small},
+ dot/.style={circle,fill=black,minimum size=5pt,inner sep=0pt},
+ hollow/.style={circle,draw,fill=white,minimum size=5pt,inner sep=0pt},
+ ar/.style={-{Stealth[length=2mm]},semithick}
+}
+\newcommand{\ExampleMap}[2]{%
+ \begin{tikzpicture}[x=1cm,y=.96cm]
+ \coordinate (A) at (1.43,3.12);\coordinate (B) at (6.45,3.12);
+ \coordinate (D) at (1.43,0);\coordinate (C) at (6.45,0);
+ \coordinate (X) at (2.95,1.56);\coordinate (Y) at (4.93,1.56);
+ \coordinate (P) at (0,1.56);
+ \foreach \u/\v in {A/B,B/C,A/D,A/P,P/D,A/X,D/X,X/Y,B/Y,C/Y}
+     \draw[unused] (\u)--(\v);
+ \draw[built] (D)--(X)--(Y)--(B) (Y)--(C);
+ \ifnum#1=1 \draw[built] (A)--(B); \else \draw[built] (A)--(X); \fi
+ \foreach \u/\v/\w in {A/B/4,B/C/5,A/D/4,A/P/3,P/D/4,A/X/2,D/X/1,X/Y/1,B/Y/2,C/Y/2}
+    \path (\u)--(\v) node[weight,midway]{\w};
+ \foreach \v in {A,B,C,D}\node[target] at (\v) {\v};
+ \foreach \v in {X,Y,P}\node[junction] at (\v) {\v};
+ \node[font=\small] at (3.2,-.77) {#2};
+ \end{tikzpicture}}
+
+% BEGIN GENERATED TIKZ
+\newcommand{\CostBands}{%
+\begin{tikzpicture}[x=.837cm,y=.74cm,font=\small]
+  \foreach \x in {0,2,4,6,8,10,12,14} {
+    \draw[black!17] (\x,.6)--(\x,4.44);
+    \node[below] at (\x,.53) {\(\x\%\)};
+  }
+  \draw[densely dashed,black!65] (10,.55)--(10,4.55);
+  \node[above] at (10,4.55) {\footnotesize tolerance};
+  \foreach \k/\y/\lo/\md/\hi in {18/4/2.07254/6.66667/13.21839,
+    36/3/3.13480/6.64207/11.21495,
+    72/2/3.71179/6.26350/9.39597,
+    144/1/3.80952/5.56492/7.60870} {
+    \node[anchor=east] at (-.18,\y) {\(k=\k\)};
+    \draw[line width=.85pt] (\lo,\y)--(\hi,\y);
+    \foreach \a in {\lo,\hi} \draw (\a,\y) ++(0,-.12)--++(0,.24);
+    \fill (\md,\y) circle (2pt);
+    \node[above,inner sep=3pt] at (\md,\y)
+      {\footnotesize\(\pgfmathprintnumber[fixed,precision=2,fixed zerofill]{\md}\%\)};
+  }
+\end{tikzpicture}}
+\newcommand{\GapLines}{%
+\begin{tikzpicture}[x=3.24cm,y=.505cm,font=\small]
+  \foreach \y in {0,2,4,6,8} {
+     \draw[black!17] (0,\y)--(3,\y);
+     \node[left] at (-.04,\y) {\(\y\%\)};
+  }
+  \foreach \x/\k in {0/18,1/36,2/72,3/144} \node[below] at (\x,-.08) {\(k=\k\)};
+  \draw[line width=1.1pt] plot coordinates {(0,7.27134) (1,6.96237) (2,6.44196) (3,5.65321)};
+  \draw[dashed,line width=.8pt] plot coordinates {(0,6.59074) (1,5.41582) (2,3.56569) (3,0.92878)};
+  \draw[densely dotted,line width=1.1pt] plot coordinates {(0,0.68060) (1,1.54655) (2,2.87627) (3,4.72443)};
+  \foreach \p in {(0,7.27134),(1,6.96237),(2,6.44196),(3,5.65321)} \fill \p circle (1.9pt);
+  \foreach \p in {(0,6.59074),(1,5.41582),(2,3.56569),(3,0.92878)} \draw[fill=white] \p circle (2.1pt);
+  \foreach \p in {(0,0.68060),(1,1.54655),(2,2.87627),(3,4.72443)} \draw[fill=white] \p ++(-2pt,-2pt) rectangle ++(4pt,4pt);
+  \node[right] at (3.04,5.78) {Total};
+  \node[right] at (3.04,4.58) {Edge choice};
+  \node[right] at (3.04,.93) {Vertex set};
+\end{tikzpicture}}
+\newcommand{\ViolationCurve}{%
+\begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
+  \foreach \y in {0,25,50,75,100} {
+    \draw[black!18] (0,\y)--(144,\y);
+    \node[left] at (0,\y) {\(\y\%\)};
+  }
+  \foreach \x in {0,20,36,72,108,144} \node[below] at (\x,-1.5) {\(\x\)};
+  \draw[black!55,dashed] (20,0)--(20,52.07856);
+  \draw[line width=1.05pt] plot coordinates {
+     (1,0.00000) (2,0.00000) (3,0.36132) (4,1.14800) (5,2.38696) (6,4.07120)
+     (7,6.20280) (8,8.73832) (9,11.59896) (10,14.76412) (11,18.19728) (12,21.79520)
+     (13,25.54548) (14,29.39072) (15,33.28664) (16,37.15824) (17,40.99936) (18,44.78396)
+     (19,48.47968) (20,52.07856) (21,55.52956) (22,58.85392) (23,62.03096) (24,65.02852)
+     (25,67.85192) (26,70.51968) (27,73.00000) (28,75.34084) (29,77.51072) (30,79.53016)
+     (31,81.40820) (32,83.11020) (33,84.68900) (34,86.15880) (35,87.48568) (36,88.70532)
+     (37,89.83044) (38,90.84532) (39,91.76796) (40,92.60944) (41,93.36340) (42,94.04984)
+     (43,94.67636) (44,95.23836) (45,95.73824) (46,96.19588) (47,96.60792) (48,96.97908)
+     (49,97.30320) (50,97.60232) (51,97.86640) (52,98.10300) (53,98.31644) (54,98.50844)
+     (55,98.67660) (56,98.82632) (57,98.96064) (58,99.08184) (59,99.18732) (60,99.27876)
+     (61,99.36064) (62,99.43476) (63,99.49888) (64,99.55948) (65,99.61088) (66,99.65816)
+     (67,99.69700) (68,99.73280) (69,99.76448) (70,99.79252) (71,99.81740) (72,99.84024)
+     (73,99.85956) (74,99.87560) (75,99.89028) (76,99.90380) (77,99.91536) (78,99.92544)
+     (79,99.93376) (80,99.94152) (81,99.94816) (82,99.95432) (83,99.95900) (84,99.96412)
+     (85,99.96880) (86,99.97168) (87,99.97480) (88,99.97868) (89,99.98124) (90,99.98320)
+     (91,99.98512) (92,99.98680) (93,99.98792) (94,99.98940) (95,99.99056) (96,99.99188)
+     (97,99.99272) (98,99.99356) (99,99.99416) (100,99.99488) (101,99.99536) (102,99.99576)
+     (103,99.99628) (104,99.99668) (105,99.99700) (106,99.99728) (107,99.99748) (108,99.99768)
+     (109,99.99796) (110,99.99804) (111,99.99820) (112,99.99828) (113,99.99856) (114,99.99872)
+     (115,99.99884) (116,99.99896) (117,99.99920) (118,99.99920) (119,99.99928) (120,99.99944)
+     (121,99.99952) (122,99.99960) (123,99.99960) (124,99.99960) (125,99.99964) (126,99.99964)
+     (127,99.99968) (128,99.99968) (129,99.99972) (130,99.99972) (131,99.99976) (132,99.99980)
+     (133,99.99980) (134,99.99984) (135,99.99984) (136,99.99984) (137,99.99984) (138,99.99984)
+     (139,99.99984) (140,99.99984) (141,99.99984) (142,99.99988) (143,99.99992) (144,99.99992)};
+  \fill (20,52.07856) circle (2pt);
+  \path (20,52.07856) edge[thin] (27,42);
+  \node[right,fill=white,inner sep=2pt] at (27,42) {Request 20\quad \(52.08\%\)};
+  \node[below] at (72,-12) {Requests served};
+\end{tikzpicture}}
+% END GENERATED TIKZ
+
+\begin{document}
+\thispagestyle{firstpage}
+\pdfbookmark[1]{Online Steiner Tree}{title}
+\noindent\textsc{Online Algorithms}\hfill\textsc{Lecture Notes++}\par
+\vspace{8pt}
+\begin{center}
+ {\LARGE\bfseries Online Steiner Tree\par}
+ \vspace{5pt}
+ {\large Ruiyang Li\par}
+\end{center}
+\vspace{2pt}
+\noindent A worker serving a language model needs a cache block. Several machines already
+hold it. Transferring from the closest copy saves work now, and the new copy can
+serve the next worker. In a short interval with no evictions, the set of possible
+senders keeps growing. How much can the system lose by learning the requests one
+at a time?
+
+This question also arises when building a network one connection at a time.
+The topology and prices are known. Each new site must join the existing network
+immediately, and previous payments cannot be recovered. The classical worst-case
+answer is logarithmic in the number of sites~\cite{iw}. We study where that loss
+comes from, then test whether a different choice between equally affordable
+paths can reduce it.
+
+\topic{One extra unit at the start}
+Four sites arrive in the order \(A,B,C,D\). The first site has nothing to connect
+to yet. With just \(A\) and \(B\), the direct link costs 4, while \(A,X,Y,B\) costs 5.
+A greedy decision buys the direct link.
+\begin{visual}
+ \ExampleMap{1}{(a) Greedy\quad \(4+4+2=10\)}\hfill
+ \ExampleMap{0}{(b) Offline optimum\quad \(5+2+1=8\)}
+ \fig{Filled vertices are required. Open vertices are optional junctions. Solid edges have
+ been purchased. The two solutions differ by a single edge exchange.}\label{fig:map}
+\end{visual}
+\noindent When \(C\) arrives, a cheapest path is \(C,Y,B\), costing 4. Now \(Y\) is
+available as a junction, so \(D,X,Y\) costs just 2. The total is 10. A planner
+who knows all four sites can spend the extra unit on the first path and then
+attach \(C\) and \(D\) for 2 and 1. The total falls to 8. Section~\ref{sec:offline}
+verifies that 8 is optimal.
+
+\lead{The puzzle in the data.}
+In our random graphs, increasing the number of requests from 18 to 144
+reduces the mean relative excess cost from \(7.27\%\) to \(5.65\%\).
+Yet exact matches fall from \(49{,}254\) to just one in equally large samples.
+We will see how an early choice of edges can rule out equality forever, even
+as its relative cost becomes small.
+
+\smallskip
+\noindent\small\textit{Reading guide.}
+Sections~\ref{sec:offline}--\ref{sec:lower} develop the model and the tight bound.
+Sections~\ref{sec:design}--\ref{sec:prefix} trace the experimental finding.
+Section~\ref{sec:ties} tests a tie rule. Section~\ref{sec:cache} returns to the cache example and identifies a case in which
+every order is optimal. Appendix~\ref{sec:cert} explains the offline certificates.\normalsize
+
+\nextsection{The offline benchmark}{From spanning every vertex to choosing the junctions}\label{sec:offline}
+\noindent Let \(G=(V,E)\) be a connected undirected graph, \(n=|V|\), \(m=|E|\),
+with nonnegative edge weights \(w_e\). Write \(w(F)=\sum_{e\in F}w_e\) for a set
+of purchased edges. A set \(T\subseteq V\) of \(k\) vertices must be connected.
+These vertices are called \emph{terminals}.
+
+\begin{definition}[Steiner tree]
+A Steiner tree for \(T\) is a tree in \(G\) containing every terminal. It may also
+contain vertices in \(V\setminus T\), called Steiner vertices. The minimum cost is
+\[
+ \OPT(G,T)=\min_{F\subseteq E}
+ \left\{w(F):\text{ all of }T\text{ lies in one component of }(V,F)\right\}.
+\]
+\end{definition}
+\noindent This formulation allows extra edges. Removing unused components and breaking
+cycles cannot increase the cost. Thus some optimum is a tree. When \(T=V\),
+the problem is exactly minimum spanning tree (MST).
+
+\topic{Enumerating junctions}
+Let \(G[S]\) retain all original edges with both endpoints in \(S\).
+Write \(M(S)\) for its MST cost, with \(M(S)=+\infty\) if \(G[S]\) is disconnected.
+Every candidate tree spans its own vertex set, and every finite candidate
+in the following minimum connects all terminals~\cite{puw}.
+\begin{equation}\label{eq:enum}
+  \OPT(G,T)=\min_{T\subseteq S\subseteq V} M(S).
+\end{equation}
+\begin{visual}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+\(S\setminus T\) & \(\varnothing\) & \(X\) & \(Y\) & \(P\) & \(X,Y\) & \(X,P\) & \(Y,P\) & \(X,Y,P\)\\
+\midrule
+\(M(S)\) & 13&12&12&16&\textbf{8}&15&15&11\\
+\bottomrule
+\end{tabular}
+\tablecap{All eight choices for Figure~\ref{fig:map}. Requiring all seven vertices costs 11.
+Using only the four terminals costs 13. The best choice includes \(X,Y\) and omits \(P\).}
+\end{visual}
+\noindent There are \(2^{n-k}\) choices. With a binary-heap MST algorithm the total
+time is \(O(2^{n-k}(m+n)\log n)\). This is useful when few vertices are optional.
+
+\topic{A subset dynamic program for few terminals}
+For \(\varnothing\ne R\subseteq T\), let \(f(R,v)\) be the least cost of connecting
+\(R\cup\{v\}\). Let \(d\) be shortest-path distance in \(G\). Begin with
+\(f(\{t\},v)=d(t,v)\). For \(|R|\ge2\), use the Dreyfus--Wagner recurrence~\cite{dw}
+\[
+ h(R,u)=\min_{\varnothing\ne Q\subsetneq R}\{f(Q,u)+f(R\setminus Q,u)\},
+ \quad f(R,v)=\min_{u\in V}\{h(R,u)+d(u,v)\}.
+\]
+\noindent Root an optimal tree at \(v\) and follow its trunk to the first branch or
+terminal \(u\). Split the remaining demands into two nonempty groups there.
+If \(u\in R\), its singleton can form one group at zero cost. The two subtrees
+share only the attachment vertex. Conversely, joining any two such solutions
+to a shortest trunk yields a feasible connected subgraph. This proves both
+directions of the recurrence.
+
+The answer is \(\min_v f(T,v)\). Each terminal belongs to \(Q\), to
+\(R\setminus Q\), or to neither, giving \(O(3^k n)\) merge work. One multi-source
+Dijkstra pass per subset gives total time \(O(3^k n+2^k(m+n)\log n)\) and
+space \(O(2^k n+m)\).
+
+
+\nextsection{The online model}{Irrevocable decisions and the greedy rule}\label{sec:online}
+\noindent The graph and all edge weights are known before the first request. The input
+sequence \(\sigma=(t_1,\ldots,t_k)\) reveals one terminal at a time. Repetitions
+are harmless, so we count distinct requests. Write \(T_i=\{t_1,\ldots,t_i\}\).
+
+\begin{definition}[Online feasibility]
+After seeing the ordered prefix \((t_1,\ldots,t_i)\), a deterministic algorithm
+\(\mathcal A\) chooses edges \(F_i=\mathcal A(G,w,t_1,\ldots,t_i)\) such that
+\[
+ \varnothing=F_0\subseteq F_1\subseteq\cdots\subseteq F_k\subseteq E,
+ \qquad T_i\text{ is connected in }(V,F_i)\quad(1\le i\le k).
+\]
+Two inputs with identical prefixes must induce the same decisions so far.
+The final cost is \(\ALG=w(F_k)\). Each edge is paid for once.
+\end{definition}
+
+\noindent A single request needs no edges. The first site is an ordinary terminal with
+no special status in the objective. In what follows, abbreviate
+\(\OPT=\OPT(G,T_k)\) and define the worst-case competitive ratio by
+\[
+ \cratio_{\mathcal A}(k)=
+ \sup_{\substack{G,w,\sigma:\,|T_k|=k\\\OPT>0}}
+ \frac{w(F_k)}{\OPT}.
+\]
+A single measured ratio describes one instance. The supremum allows both the
+graph and the order to be adversarial. Zero-cost connections can be contracted.
+
+\topic{Connect to the nearest point already reached}
+Greedy maintains a tree with vertex set \(S\), including every internal junction
+on a purchased path. A new terminal \(t\) pays
+\(\min_{v\in S} d(t,v)\). Reaching a junction suffices because the old tree is
+already connected. The procedure below returns the original edge IDs.
+
+\begin{visual}
+\begin{minipage}{.985\linewidth}
+\hrule height .65pt\vspace{5pt}
+\textbf{Algorithm 1}\quad Greedy online Steiner tree on a known weighted graph\par
+\vspace{4pt}\hrule\vspace{4pt}
+\begin{algorithmic}[1]
+\State \(S\gets\varnothing,\ F\gets\varnothing\)
+\For{each new terminal \(t\) in arrival order}
+  \If{\(S=\varnothing\)} \State \(S\gets\{t\}\) \Comment{No edge is needed yet}
+  \ElsIf{\(t\notin S\)}
+    \State Run Dijkstra from \(t\), storing a predecessor edge at each improvement.
+    \State Stop when the first vertex \(v\in S\) is settled.
+    \State Trace predecessors from \(v\) to \(t\) to recover the path \(P\).
+    \State \(F\gets F\cup E(P),\quad S\gets S\cup V(P)\)
+  \EndIf
+\EndFor
+\State \Return \(F\)
+\end{algorithmic}
+\vspace{3pt}\hrule height .65pt
+\end{minipage}
+\end{visual}
+
+\lead{Invariant and running time.}
+A predecessor is settled before its child. Stopping at the first settled old
+vertex ensures that the path meets the previous tree only at its endpoint.
+The union stays connected and acyclic, including under ties. With a binary
+heap, the total time is \(O(k(m+n)\log n)\) and working space is \(O(n+m)\).
+This running time and the logarithmic competitive ratio measure different
+quantities.
+
+\nextsection{Competitive analysis}{Bounding the cost of expensive arrivals}\label{sec:upper}
+\noindent A large payment has a geometric consequence. At the time it was made,
+every earlier terminal was far away. Many large payments therefore force
+even the best offline network to be long.
+
+Let \(a_i\) denote the new cost at step \(i\), including \(a_1=0\).
+After the run, sort these payments into
+\(b_1\ge b_2\ge\cdots\ge b_k\). Sorting changes only the analysis.
+Select the \(j\) requests with the largest payments, breaking ties arbitrarily.
+
+\begin{visual}
+\begin{tikzpicture}[x=.64cm,y=.41cm,font=\small]
+\begin{scope}
+ \draw[thin] (0,0)--(7.9,0);
+ \foreach \x/\h/\lab in {1/0/1,2/2/2,3/4.5/3,4/1/4,5/3.4/5,6/1.6/6,7/2.6/7} {
+  \ifdim\h pt>2.5pt
+   \fill[black!78] (\x-.27,0) rectangle (\x+.27,\h);
+  \else
+   \fill[black!21] (\x-.27,0) rectangle (\x+.27,\h);
+  \fi
+  \node[below] at (\x,-.08) {\(a_{\lab}\)};
+ }
+ \node at (4,-1.72) {Arrival order};
+\end{scope}
+\draw[ar] (8.8,1.95)--(10.9,1.95);
+\begin{scope}[shift={(12,0)}]
+ \draw[thin] (0,0)--(7.9,0);
+ \foreach \x/\h in {1/4.5,2/3.4,3/2.6,4/2,5/1.6,6/1,7/0} {
+  \ifdim\h pt>2.5pt
+   \fill[black!78] (\x-.27,0) rectangle (\x+.27,\h);
+  \else
+   \fill[black!21] (\x-.27,0) rectangle (\x+.27,\h);
+  \fi
+  \node[below] at (\x,-.08) {\(b_{\x}\)};
+ }
+ \draw[dashed] (.3,2.6)--(7.3,2.6) node[right] {\(b_3\)};
+ \node at (4,-1.72) {Decreasing order};
+\end{scope}
+\end{tikzpicture}
+\fig{The three dark bars pick out the same three arrivals before and after sorting.
+Bar heights are schematic. The threshold \(b_3\) is the smallest of their payments.}
+\end{visual}
+
+\begin{lemma}[Separation]\label{lem:separate}
+For \(j\ge2\), every pair of selected terminals is at distance at least \(b_j\)
+in the original graph.
+\end{lemma}
+\begin{proof}
+Take selected terminals \(u,v\) with \(u\) earlier. When \(v\) arrived,
+\(u\) was a possible attachment point. If \(S^-\) denotes the tree just before
+that arrival, then
+\[
+ b_j\le \text{payment of }v=\min_{x\in S^-}d(v,x)\le d(v,u).
+\]
+The same argument works for each pair, regardless of their sorted order.
+\end{proof}
+
+\begin{lemma}[Charging the offline tree]\label{lem:tour}
+For \(j\ge2\), \(j b_j\le 2\OPT\).
+\end{lemma}
+\begin{proof}
+Double every edge of an optimal tree and traverse the resulting closed tour
+starting at a selected terminal. Its total length is \(2\OPT\).
+Mark the first visit to each selected terminal. Consecutive marks, including
+the final return to the starting mark, cut the tour into \(j\) arcs with
+distinct endpoints on each arc. By Lemma~\ref{lem:separate} each arc has
+length at least \(b_j\). Summing the arc lengths proves the claim.
+\end{proof}
+
+\begin{theorem}[Greedy upper bound]\label{th:upper}
+For \(k\ge2\), Greedy has cost at most \(2H_k\OPT\), where
+\(H_k=\sum_{j=1}^k 1/j\).
+\end{theorem}
+\begin{proof}
+The largest payment is at most \(\OPT\), since the optimal tree contains a
+path to an earlier terminal. All remaining ranks satisfy
+Lemma~\ref{lem:tour}. Thus
+\[
+ \ALG=\sum_{i=1}^k a_i=\sum_{j=1}^k b_j
+ \le \OPT+2\OPT\sum_{j=2}^k\frac1j
+ =(2H_k-1)\OPT=O(\log k)\OPT. \qedhere
+\]
+\end{proof}
+\noindent The logarithm comes from the \(1/j\) bound on the \(j\)-th largest payment.
+No distributional assumption on the input enters this argument.
+
+
+\nextsection{The adversary}{Lower bound on a fixed diamond graph}\label{sec:lower}
+\noindent To prove a limitation of the \emph{problem}, we must handle every deterministic
+online strategy. The adversary will see which routes the strategy has bought.
+It chooses future terminals adaptively, while keeping the graph fixed from the start.
+
+\topic{The graph}
+Begin with a single edge of length 1 between \(s\) and \(t\).
+Replace each edge of length \(\ell\) by two internally disjoint paths, each
+made of two edges of length \(\ell/2\). Delete the replaced edge.
+After \(L\) simultaneous replacements the graph \(D_L\) has \(4^L\) edges of
+length \(2^{-L}\). Both routes across any replacement have the same length,
+so \(d(s,t)=1\). The entire graph is given before any request~\cite{tk}.
+
+\newcommand{\Dpanel}[2]{%
+\begin{tikzpicture}[x=.66cm,y=.73cm,font=\small]
+ \coordinate (s) at (0,0); \coordinate (t) at (6.4,0);
+ \coordinate (u) at (3.2,1.75); \coordinate (r) at (3.2,-1.75);
+ \coordinate (a) at (1.21,1.53); \coordinate (b) at (1.99,.22);
+ \coordinate (c) at (4.41,.22); \coordinate (d) at (5.19,1.53);
+ \coordinate (e) at (1.21,-1.53); \coordinate (p) at (1.99,-.22);
+ \coordinate (q) at (4.41,-.22); \coordinate (f) at (5.19,-1.53);
+ \foreach \x/\y/\z in {s/a/u,s/b/u,u/c/t,u/d/t,s/e/r,s/p/r,r/q/t,r/f/t}
+   \draw[black!55,line width=.6pt] (\x)--(\y)--(\z);
+ \ifnum#1<3 \draw[built] (s)--(a)--(u)--(d)--(t); \fi
+ \ifnum#1=2 \draw[built] (s)--(e)--(r); \fi
+ \ifnum#1=3 \draw[built] (s)--(p)--(r)--(q)--(t); \fi
+ \foreach \v in {u,r,a,b,c,d,e,p,q,f} \node[hollow] at (\v) {};
+ \node[dot,label=left:\(s\)] at (s) {};
+ \node[dot,label=right:\(t\)] at (t) {};
+ \ifnum#1>1 \node[dot,label=below:\(r\)] at (r) {}; \fi
+ \ifnum#1=3 \node[dot,label=below left:\(p\)] at (p) {};
+              \node[dot,label=below right:\(q\)] at (q) {}; \fi
+ \node at (3.2,-3) {#2};
+\end{tikzpicture}}
+\begin{visual}
+\Dpanel{1}{(a) Connect \(s,t\)}\hfill
+\Dpanel{2}{(b) Request \(r\)}\hfill
+\Dpanel{3}{(c) Offline path}
+\fig{Two refinement levels. One possible algorithm uses the upper branch and
+then reaches \(r\) via the left outer arm. The adversary can next request \(p,q\).
+The final panel shows a single length-one path through all five requests.}
+\end{visual}
+
+\topic{Why buying extra edges cannot defeat this argument}
+Fix any deterministic strategy \(\mathcal A\). Simulate it in the background.
+A second strategy \(\mathcal B\) buys nothing for the first request. Whenever a
+request is outside its tree, \(\mathcal B\) follows a simple path in the
+edges already paid for by \(\mathcal A\), stopping at the first point of its
+own tree. Such a path exists because \(\mathcal A\) connects all requests.
+
+At every prefix \(F^{\mathcal B}\subseteq F^{\mathcal A}\). An input forcing
+a high cost on \(\mathcal B\) forces at least that cost on \(\mathcal A\).
+We may therefore analyze a \emph{lazy} strategy that buys just one attaching
+path when necessary. The adversary can simulate this strategy itself.
+
+\topic{How the adversary chooses the next site}
+Request \(s,t\) first. Call the whole diamond active. Each active diamond
+has both endpoints connected and its interior contains either no purchased
+edges or one path between those endpoints. Such a path can use only one of
+the two top-level branches.
+
+Pick a completely unused branch and request its midpoint. The only exits
+from the branch are its two endpoints. A lazy attachment must reach one of
+them, so it traverses one of the two child diamonds in the chosen branch.
+Both children now have connected endpoints. One contains a through path,
+the other is untouched. They are the next active diamonds. Different active
+diamonds meet only at endpoints, so handling one preserves the invariant
+in all the others.
+
+\continued{Worst-case guarantees}{Counting levels and comparing the quantifiers}
+\noindent At level \(i\), each active segment has endpoint distance \(2^{1-i}\).
+An unused midpoint costs at least \(2^{-i}\) to reach. The number of active
+segments doubles at each level, exactly offsetting the halving of distance.
+\[
+ \underbrace{2^{i-1}}_{\text{new requests}}\cdot
+ \underbrace{2^{-i}}_{\text{cost per request}}
+ =\tfrac12\qquad(1\le i\le L).
+\]
+\begin{visual}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Refinement level & 0 & 1 & 2 & 3 & 4\\
+\midrule
+New requests & 2 & 1 & 2 & 4 & 8\\
+Requests so far & 2 & 3 & 5 & 9 & 17\\
+Cumulative online lower bound & 1 & 1.5 & 2 & 2.5 & 3\\
+Offline optimum & 1 & 1 & 1 & 1 & 1\\
+\bottomrule
+\end{tabular}
+\tablecap{Four levels of the construction. The executable example reaches the
+listed costs using Greedy. The lower bound holds for every deterministic strategy.}
+\end{visual}
+
+\lead{One route suffices offline.}
+Each chosen midpoint refines a segment on a single \(s\)-to-\(t\) route.
+Replacing that segment by its two chosen halves preserves length. Continuing
+to the finest level gives a path containing every requested vertex at cost 1.
+Any solution connecting \(s\) to \(t\) costs at least 1, so \(\OPT=1\).
+
+\begin{theorem}[Optimal deterministic competitive ratio]\label{th:lower}
+For the irrevocable online Steiner tree problem,
+\[
+ \inf_{\mathcal A\ {\rm deterministic}}\cratio_{\mathcal A}(k)=\Theta(\log k).
+\]
+\end{theorem}
+\begin{proof}
+For each fixed algorithm, our adversary generates a definite sequence with
+\(k=2+\sum_{i=1}^L2^{i-1}=2^L+1\) distinct requests and hence
+\[
+ \frac{\ALG}{\OPT}\ge 1+\frac L2
+  =1+\frac12\log_2(k-1).
+\]
+For other \(k\), set \(L=\lfloor\log_2(k-1)\rfloor\) and include enough distinct
+zero-cost pendant neighbors of \(s\) in the initial graph. Request them last.
+They do not shorten any original path. The lower bound and
+Theorem~\ref{th:upper} give matching orders of growth.
+\end{proof}
+
+\lead{What the lower bound says.}
+For each algorithm there is a bad sequence. The construction neither forces
+every order to be expensive nor establishes a lower bound for a uniformly
+random order on a typical graph. Those questions require a specified input
+distribution.
+
+\lead{A related problem.}
+In \emph{online Steiner forest}, a request is a pair of vertices that must
+be connected. Different pairs may share a component. Taking every pair to
+have one common endpoint recovers the tree problem. For \(q\) pairs, the best
+online ratio is \(\Theta(\log q)\)~\cite{bc}. A 2026 preprint proves that
+greedily joining each pair after making purchased edges free costs a
+tight \(\Theta(\log q\log\log q)\) in the worst case~\cite{gh}. Thus the
+distinction between a particular rule and the best online strategy matters.
+
+
+\nextsection{Experimental design}{A random graph and a random arrival order}\label{sec:design}
+\noindent The diamond adversary deliberately requests sites in unused branches.
+To see how often a large loss appears without that coordination, we randomize
+the topology, the weights, the terminal set and the order. The benchmark remains
+the exact offline optimum for the same weighted graph and the same terminals.
+
+\topic{The sampling unit}
+\begin{enumerate}
+ \item \textbf{Graph.} Choose \(m=256\) distinct unordered pairs of \(n=176\)
+ vertices uniformly without replacement. Reject disconnected graphs. Give each
+ accepted edge an independent integer weight uniform on \(\{1,\ldots,10\}\).
+ Repeat until there are 500 graphs.
+ \item \textbf{Required sites.} Draw one random permutation of the vertices of
+ each graph. Take its first \(k\) entries as the terminal \emph{set} for
+ \(k\in\{18,36,72,144\}\). This makes the four sets nested within each graph.
+ \item \textbf{Arrival order.} For each graph and each \(k\), uniformly reshuffle
+ the chosen set 5,000 times, including which terminal comes first. The streams
+ for different \(k\) are separate. The algorithm sees one request at a time.
+\end{enumerate}
+
+\noindent The main experiment therefore has \(500\cdot4=2{,}000\) distinct offline
+instances and \(2{,}000\cdot5{,}000=10{,}000{,}000\) online runs. Section~\ref{sec:prefix}
+will reuse the longest orders to follow individual histories. A prefix of one
+of those orders generally has a different set of sites from the smaller
+main instance on the same graph.
+
+\topic{What we measure}
+Index the graphs by \(g\) and the orders by \(r\). For each fixed \(k\), write
+\(C_{gr}\) for Greedy's cost and \(O_g\) for the offline optimum. The latter is
+independent of the arrival order. Define
+\[
+ R_{gr}=\frac{C_{gr}}{O_g},\qquad
+ \overline R=\frac1{500}\sum_{g=1}^{500}
+  \left(\frac1{5{,}000}\sum_{r=1}^{5{,}000}R_{gr}\right).
+\]
+\noindent This weights all graphs equally. A ratio of pooled costs would give expensive
+instances more weight. We also count runs satisfying \(10C_{gr}\le 11O_g\)
+and the stricter equality \(C_{gr}=O_g\). The former includes all exact matches.
+
+\lead{Quantifying uncertainty.}
+For paired comparisons we first average within a graph and then form one
+difference per graph. With \(B\) independent graph draws and sample standard
+deviation \(s\) of their differences, we report the approximate interval
+\(\overline d\pm 1.96\,s/\sqrt B\). All permutations on the same graph share
+its topology, weights and terminal set. Reporting millions of independent
+graphs would understate uncertainty.
+
+\lead{Implementation checks.}
+The batch program caches Dijkstra settlement orders on the known graph.
+It breaks distance ties by vertex ID and keeps the first predecessor on equal
+relaxations. The offline solver uses directed cuts, with a feasible tree and
+an integer lower-bound certificate for each optimum. Appendix~\ref{sec:cert}
+gives a verification procedure independent of the optimizer.
+
+\lead{Relation to stochastic analysis.}
+Garg et al.~\cite{stoch} obtain a constant bound on
+\(\mathbb E[\ALG]/\mathbb E[\OPT]\) for a modified algorithm with independent
+draws from a known distribution. Here we sample sites without replacement
+and average the individual ratios \(\ALG/\OPT\). The two benchmarks need
+not agree.
+
+\nextsection{Experiment 1}{How close does Greedy get on these graphs?}\label{sec:expone}
+\noindent As the number of terminals grows, both strategies pay more. The average
+absolute difference grows too, from \(12.68\) to \(37.38\). The relative gap
+shrinks because the optimum grows faster. The last two columns below reveal
+why a mean alone can be misleading.
+
+\begin{visual}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\(k\)&Mean \(\OPT\)&Mean \(\ALG-\OPT\)&Mean \(\ALG/\OPT\)&Within \(10\%\)&Exact hits\\
+\midrule
+18  &175.27&12.68&1.07271&75.86\%&49,254\\
+36  &284.51&19.76&1.06962&83.49\%&2,018\\
+72  &442.48&28.45&1.06442&93.39\%&16\\
+144 &662.40&37.38&1.05653&99.54\%&1\\
+\bottomrule
+\end{tabular}
+\tablecap{Each row summarizes 2,500,000 runs. The last column counts exact hits, not percentages.}
+\label{tab:main}
+\end{visual}
+\begin{visual}
+\CostBands
+\fig{Excess cost \(100(\ALG/\OPT-1)\) over all runs. The dot is the median.
+Each line spans the 10th to the 90th percentile. The dashed line marks 10\%.}
+\label{fig:bands}
+\end{visual}
+\noindent The lower end of the central band rises from \(2.07\%\) to \(3.81\%\), while
+the upper end falls from \(13.22\%\) to \(7.61\%\). The distribution concentrates
+a few percentage points above zero. This reduces both very large losses and
+exact hits. At \(k=144\), only \(11{,}565\) runs exceed the \(10\%\) threshold.
+
+\lead{A short check on graph size and density.}
+We repeated the experiment on five independent batches, each with 200 fresh
+graphs and 500 orders per graph per \(k\). The first and last rows keep
+the mean degree near \(2.91\). The other three vary \(m\) at fixed \(n\).
+\begin{visual}
+\small
+\begin{tabular}{@{}rr rrrr rr@{}}
+\toprule
+&&\multicolumn{4}{c}{Mean \(\ALG/\OPT\)} & \multicolumn{2}{c}{Within \(10\%\)}\\
+\cmidrule(lr){3-6}\cmidrule(l){7-8}
+\(n\)&\(m\)& \(k=18\)&\(36\)&\(72\)&\(144\)&\(k=18\)&\(144\)\\
+\midrule
+160&233&1.0731&1.0693&1.0638&1.0558&75.16\%&99.69\%\\
+176&240&1.0673&1.0658&1.0595&1.0498&80.18\%&99.90\%\\
+176&256&1.0717&1.0694&1.0648&1.0564&76.50\%&99.57\%\\
+176&272&1.0762&1.0748&1.0696&1.0614&74.03\%&98.86\%\\
+192&279&1.0724&1.0708&1.0650&1.0569&75.57\%&99.37\%\\
+\bottomrule
+\end{tabular}
+\tablecap{Local sensitivity. Every configuration also shows increasing within-10\%
+shares at both intermediate values of \(k\). All four rates appear in \cmd{robustness.csv}.}
+\label{tab:robust}
+\end{visual}
+\noindent The direction persists across these configurations. The levels change,
+particularly with edge count. Varying \(n\) at fixed \(k\) also changes \(k/n\).
+The table supports a local trend within this graph family.
+
+
+\nextsection{Experiment 2}{What could be saved by changing only the edges?}\label{sec:exptwo}
+\noindent Return to Figure~\ref{fig:map}. The two final trees use exactly the same
+vertices. A single substitution, \(AX\) for \(AB\), removes the entire excess.
+One request earlier, a different obstruction prevented an optimal solution.
+
+\topic{An intermediate benchmark}
+For each realized tree \(F\) let \(S\) contain the terminals and every junction
+used by Greedy. Freeze \(S\) and forget the chosen edges. Reconnect the vertices
+as cheaply as possible in the original induced graph \(G[S]\), using
+\(M=M(S)\) from~\eqref{eq:enum}. The offline optimum can choose \(S\), and
+the purchased tree is itself a spanning tree of \(G[S]\). Consequently
+\[
+ \OPT\le M\le\ALG,\qquad
+ \underbrace{\frac{\ALG-\OPT}{\OPT}}_{\text{relative excess }g}
+ =
+ \underbrace{\frac{M-\OPT}{\OPT}}_{\text{vertex set }\vgap}
+ +
+ \underbrace{\frac{\ALG-M}{\OPT}}_{\text{edge choice }\egap}.
+\]
+\noindent Both terms are nonnegative. The MST may use an unpurchased edge between
+two vertices of \(S\). A shortcut through a new junction outside \(S\) would
+change the question. This comparison is computed after the run, and the
+online algorithm receives no refunds.
+
+\begin{visual}
+\begin{tabular}{@{}l l rrrrr@{}}
+\toprule
+Requests & Vertices used & \(\ALG\)&\(M\)&\(\OPT\)&\(M-\OPT\)&\(\ALG-M\)\\
+\midrule
+\(A,B\) & \(A,B\) &4&4&4&0&0\\
+\(A,B,C\) & \(A,B,C,Y\) &8&8&7&1&0\\
+\(A,B,C,D\) & \(A,B,C,D,X,Y\) &10&8&8&0&2\\
+\bottomrule
+\end{tabular}
+\tablecap{A change in the source of the loss on the opening graph. Every row
+compares the online tree with the offline optimum for the requests seen so far.}
+\end{visual}
+\noindent After \(C\), every reconnection of the four used vertices costs at least 8.
+Adding \(X\) would let us pay 7. Once \(D\) arrives, Greedy does use \(X\).
+Now its vertex set supports an optimum, but the earlier edge \(AB\) is still there.
+
+\topic{A deterministic limit on the vertex-set term}
+Let \(S^*\) be the vertex set of an optimal tree \(F^*\), let \(W\) be the
+largest edge weight and let \(\Delta\) be the maximum degree in \(G\).
+
+\begin{prop}\label{prop:vertex}
+For any connected choice \(T\subseteq S\subseteq V\),
+\[
+ M(S)-\OPT\ \le\
+ W\!\left(|S\setminus S^*|+
+ \sum_{v\in S^*\setminus S}(\deg_{F^*}v-1)\right)
+ \le W\max\{1,\Delta-1\}(n-k).
+\]
+\end{prop}
+\begin{proof}
+Delete the vertices in \(S^*\setminus S\) from the optimal tree. Removing a
+vertex of original degree \(d\) increases the number of components by at most
+\(d-1\). Add each vertex in \(S\setminus S^*\) as an isolated component.
+Since \(G[S]\) is connected, it takes at most the bracketed number of edges
+to rejoin the components. Each costs at most \(W\). Both difference sets
+are disjoint subsets of \(V\setminus T\), giving the second bound.
+\end{proof}
+
+\continued{Experiment 2}{Two opposing trends inside the same average}
+\noindent At \(k=n\), both \(S\) and \(S^*\) must equal \(V\), so the vertex-set term
+vanishes exactly. Proposition~\ref{prop:vertex} bounds the room for that term
+as \(k\) approaches \(n\). Its bound can be loose. The rates below are
+measurements, taken on the same runs as Table~\ref{tab:main}.
+
+\begin{visual}
+\GapLines
+\fig{Mean contributions to relative excess cost. The solid line is the sum
+of the other two. The horizontal axis doubles the request count at each step.}
+\label{fig:parts}
+\end{visual}
+\begin{visual}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\(k\)&Mean \(\vgap\)&Mean \(\egap\)&\(M=\OPT\)&\(\ALG=M\)&\(\ALG=\OPT\)\\
+\midrule
+18&6.591\%&0.681\%&71,767&1,371,903&49,254\\
+36&5.416\%&1.547\%&9,906&278,188&2,018\\
+72&3.566\%&2.876\%&4,819&4,055&16\\
+144&0.929\%&4.724\%&167,771&2&1\\
+\bottomrule
+\end{tabular}
+\tablecap{The last three columns are counts out of 2,500,000 runs per row.
+An exact hit is the intersection of the two preceding events.}
+\label{tab:parts}
+\end{visual}
+\lead{Why the mean ratio falls.}
+Between 18 and 144 requests the vertex-set term falls by 5.662 percentage
+points, while the edge-choice term rises by 4.044 points. The net decline is
+1.618 points. Each of the 500 graphs shows these two opposing movements.
+Their sum decreases on 418 graphs and increases on 82. The graph-paired
+95\% interval for the mean decline is \([1.48,1.76]\) percentage points.
+
+\lead{Why exact hits disappear.}
+The condition \(M=\OPT\) by itself is insufficient. At \(k=144\) it holds
+167,771 times, yet only two runs satisfy \(\ALG=M\). We can inspect both.
+\begin{visual}
+\begin{tabular}{@{}rr rrr l@{}}
+\toprule
+Graph&Order&\(\ALG\)&\(M\)&\(\OPT\)&Remaining obstruction\\
+\midrule
+121&2464&626&626&619&Vertex set\\
+315&3378&700&700&700&None\\
+\bottomrule
+\end{tabular}
+\end{visual}
+\noindent The two terms are a cost accounting identity. They need not be independent
+or causal. In fact the same decision selects both edges and junctions.
+Nor is the mean trend a monotonicity theorem. In a triangle with
+\(w(AB)=3\) and \(w(AC)=w(BC)=2\), order \(A,B,C\) raises the ratio from
+\(3/3\) to \(5/4\) even though all vertices are now required.
+
+
+\nextsection{Matched trajectories}{When does an edge choice become irreversible?}\label{sec:prefix}
+\noindent Two different request counts in the main experiment need not share the
+same arrival history. To study how a loss develops, take each of the
+\(2{,}500{,}000\) original orders of length 144 and follow that exact order from
+the beginning. For its prefix of length \(i\), write \(S_i\) for the vertices
+used, \(C_i=w(F_i)\), \(M_i=M(S_i)\), and \(D_i=C_i-M_i\).
+
+\begin{prop}[Persistence of the absolute edge gap]\label{prop:persist}
+Along one execution of Greedy, \(D_{i+1}\ge D_i\).
+If \(D_i>0\), no later prefix of that run can match its own offline optimum.
+\end{prop}
+\begin{proof}
+Let \(P\) be the next attaching path, possibly empty. Add \(P\) to any MST of
+\(G[S_i]\). It connects every vertex of \(S_{i+1}\) at cost \(M_i+w(P)\).
+Therefore \(M_{i+1}\le M_i+w(P)\), whereas \(C_{i+1}=C_i+w(P)\).
+Subtract to get the first claim. For the second, at every later \(j\),
+\[
+  C_j-\OPT(G,T_j)\ \ge\ C_j-M_j=D_j\ \ge\ D_i>0. \qedhere
+\]
+\end{proof}
+\noindent This is a statement about absolute costs inside a single history. Dividing
+by the growing offline optimum can reverse the direction of a comparison.
+
+\topic{Dating the first loss from the final tree}
+For a trajectory of length \(K\), write \(F=F_K\). For each vertex \(x\) of this tree, let \(\tau(x)\) be the first
+step at which the tree contained it, even if it was only a junction. For an
+unused edge \(e=uv\) with both endpoints in \(S_K\), let \(P_F(u,v)\) be
+the unique tree path between them. Define the possible exchange saving
+\[
+ h(e)=\max_{f\in P_F(u,v)} w_f-w_e .
+\]
+\noindent Adding \(e\) creates one cycle. Removing a heaviest edge on that cycle
+saves \(h(e)\) when this value is positive.
+
+\begin{prop}[First strict cycle violation]\label{prop:first}
+The first prefix with \(D_i>0\) is
+\[
+ i_*=\min_{\substack{e=uv\in E(G[S_K])\setminus F\\ h(e)>0}}
+       \max\{\tau(u),\tau(v)\},
+\]
+with the minimum of the empty set equal to \(+\infty\).
+\end{prop}
+\begin{proof}
+Once both endpoints are present, future attachments cannot change the path
+between them. An unused edge between them can never become a purchased
+attachment later. Its saving is therefore fixed from that moment onward.
+The MST cycle criterion says a spanning tree is optimal exactly when no
+unused edge improves it. Indeed, if every unused edge is at least as expensive
+as the heaviest edge on its path, Kruskal with ties favoring tree edges
+reconstructs that tree. Taking the earliest available strict improvement
+proves the formula.
+\end{proof}
+\begin{visual}
+\begin{tikzpicture}[x=1cm,y=.75cm,font=\small]
+ \coordinate (a) at (0,0); \coordinate (b) at (2.3,.68);
+ \coordinate (c) at (4.6,.68); \coordinate (d) at (6.9,0);
+ \draw[semithick] (a)--(b) (c)--(d);
+ \draw[built] (b)--node[above]{heaviest edge} (c);
+ \draw[dashed,semithick] (a) to[bend right=12] node[below]{unused edge \(e\)}(d);
+ \foreach \x in {a,b,c,d} \node[dot] at (\x) {};
+ \node[left] at (a) {\(u\)}; \node[right] at (d) {\(v\)};
+\end{tikzpicture}
+\fig{The dashed edge first becomes available when both endpoints belong to the tree.
+A positive exchange saving at that time persists.}
+\end{visual}
+
+\continued{Matched trajectories}{What one exchange can recover}
+\noindent At a given prefix, suppose we could replace one purchased edge with an
+unused edge and recover its full price. The best saving \(B_i\) is the largest
+positive \(h(e)\) available by step \(i\), or zero when none exists. This asks
+how much a single exchange could save at that instant. We do not execute
+the exchange or alter later requests.
+\begin{visual}
+\ViolationCurve
+\fig{Empirical fraction with \(i_*\le i\) among the same 2.5 million trajectories.
+The median first violation occurs at request 20. Two runs are still violation-free
+at request 144.}
+\label{fig:first}
+\end{visual}
+\begin{visual}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\(i\) & \(D_i=0\) & Mean \(D_i\)& Mean \(B_i\)& Gap recovered & Full repairs\\
+\midrule
+18&1,380,401&1.162&1.000&86.03\%&872,710\\
+36&282,367&4.320&2.620&60.65\%&722,030\\
+72&3,994&12.635&4.252&33.65\%&34,606\\
+144&2&31.235&5.451&17.45\%&14\\
+\bottomrule
+\end{tabular}
+\tablecap{Matched prefixes of the 144-request runs. Gap recovered is
+\(\sum B_i/\sum D_i\) over trajectories. Full repairs count only runs
+with \(B_i=D_i>0\). The first three rows generally use different terminal sets
+from Table~\ref{tab:parts}.}
+\label{tab:matched}
+\end{visual}
+\lead{A larger saving can cover a smaller share.}
+A single exchange saves more in absolute units at 144 requests than at 18,
+but the total edge gap has grown much faster. Here all weights are between
+1 and 10, so one swap can save at most 9. At request 144 this alone limits
+the aggregate recoverable share to \(9/31.235\approx28.8\%\). The observed
+share is smaller still. The question of when to schedule a paid repair
+would require a different model of refunds and future decisions.
+
+\lead{Replay one trajectory.}
+On graph 1, order 1, the first 13 requests give \(C_{13}=M_{13}=112\).
+At request 14, \(C_{14}=119\) and \(M_{14}=117\). Adding edge 226 of weight 7
+and dropping edge 149 of weight 9 recovers the entire gap. By request 144,
+\(C=679\), \(M=654\), and \(\OPT=649\). The best single exchange now saves
+only 5 of the 25 units attributable to edge choice. The command below
+prints every purchase and the final exchange witness.
+\begin{center}\cmd{python3 run.py case 1 144 1 --trace}\end{center}
+
+
+\nextsection{An online refinement}{Choosing between equally cheap paths}\label{sec:ties}
+\noindent The preceding exchange would require a refund. We can also change a
+decision \emph{before} buying any edge, using the information already available
+to Greedy. Suppose the new request has several cheapest paths to the tree.
+Each incurs the same payment now, but the junctions opened by those paths
+can have quite different values for the next request.
+
+\topic{A one-step criterion}
+Let \(S^-\) be the current vertex set just before request \(t_i\). For a
+candidate cheapest attachment \(P\), put \(S(P)=S^-\cup V(P)\). Among such
+paths, minimize
+\[
+  \Phi(P)=\sum_{x\in V} d(x,S(P)),\qquad
+  d(x,S)=\min_{u\in S}d(x,u).
+\]
+The rule uses the known graph and the current request. In particular,
+no terminal beyond the current prefix enters its score.
+
+\begin{prop}\label{prop:tie}
+If the next request is uniform over the vertices not yet requested, the
+conditional expected next payment after choosing \(P\) is
+\(\Phi(P)/(n-i)\), provided another request remains. For every order,
+the new rule retains Theorem~\ref{th:upper}.
+\end{prop}
+\begin{proof}
+Every already requested site belongs to \(S(P)\) and contributes zero.
+Summing over \(V\) therefore gives the same total as summing over the
+\(n-i\) possible next sites. Dividing by \(n-i\) gives the expectation.
+For the competitive guarantee, the current path is still cheapest.
+The separation proof uses only this fact, so it applies unchanged.
+\end{proof}
+
+\begin{visual}
+\begin{minipage}[c]{.37\linewidth}\centering
+\begin{tikzpicture}[x=1cm,y=.96cm]
+ \coordinate (A) at (0,0);\coordinate (B) at (3.9,0);
+ \coordinate (X) at (1.95,1.15);\coordinate (Y) at (1.95,-1.15);
+ \coordinate (Z) at (3.63,1.95);
+ \draw[built] (A)--(X)--(B);
+ \draw[unused] (A)--(Y)--(B) (X)--(Z);
+ \foreach \v in {A,B}\node[target] at (\v){\v};
+ \foreach \v in {X,Y,Z}\node[junction] at (\v){\v};
+\end{tikzpicture}
+\end{minipage}
+\begin{minipage}[c]{.6\linewidth}
+All edges cost 1. With requests \(A,B\), both arms cost 2.
+Via \(X\), the distances of \(X,Y,Z\) to the tree are \(0,1,1\).
+Via \(Y\), they are \(1,0,2\). Hence the rule chooses \(X\).
+If \(Z\) comes next, this saves one unit. If \(Y\) comes next,
+the same choice costs one extra unit.
+\end{minipage}
+\fig{A better conditional expectation can coexist with a worse realized outcome.}
+\end{visual}
+
+\lead{Implementation.}
+Positive weights make the shortest-path predecessor graph acyclic. We visit
+the baseline path first and score up to 32 cheapest paths in a deterministic
+order. No decision in the main experiment reached a 33rd candidate.
+With all-pairs distances stored, a path containing \(p\) new vertices can be
+scored by \(O(np)\) distance comparisons against the previous distance vector.
+The cap limits the extra work when the number of equal-cost paths is large.
+It never changes the immediate payment guarantee.
+
+\lead{Updating the score.}
+Maintain \(D(x)=d(x,S^-)\). For each candidate, use
+\[
+ D_P(x)=\min\bigl\{D(x),\min_{v\in V(P)\setminus S^-}d(x,v)\bigr\}.
+\]
+The sum of these entries is \(\Phi(P)\). Keep the winning vector for the next
+arrival. The distance table uses \(O(n^2)\) space. The extra computation buys
+a more informed tie decision, with no new information about the input.
+
+\continued{An online refinement}{A paired comparison with ordinary Greedy}
+\noindent We replayed the same ten million main inputs with the new tie rule.
+Each pair has the same graph, selected terminals, arrival order and certified
+denominator. Both algorithms start from the first terminal. Their purchased
+trees can diverge, so each computes later shortest paths against its own
+current tree.
+
+\begin{visual}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+\(k\)&Original ratio&New ratio&Saving (pp)&Paired 95\% interval&Graphs improved\\
+\midrule
+18&1.07271&1.06814&0.458&\([0.433,0.482]\)&492/500\\
+36&1.06962&1.06455&0.508&\([0.489,0.526]\)&499/500\\
+72&1.06442&1.05913&0.529&\([0.515,0.543]\)&500/500\\
+144&1.05653&1.05088&0.565&\([0.553,0.577]\)&500/500\\
+\bottomrule
+\end{tabular}
+\tablecap{Savings are original minus modified mean relative cost, in percentage
+points. A graph improves when the average over its 5,000 paired orders falls.}
+\label{tab:ties}
+\end{visual}
+
+\lead{How large is the improvement?}
+At \(k=144\), the mean excess falls from \(5.653\%\) to \(5.088\%\).
+The saving is about \(0.565\) percentage points, or
+\[
+ \frac{1.05653212-1.05088255}{1.05653212-1}
+ \approx 9.99\%\quad\text{of the original excess above the optimum.}
+\]
+The same change amounts to about \(0.53\%\) of the original mean ratio.
+The choice of denominator matters.
+
+\begin{visual}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Cost of the modified rule}&\multicolumn{2}{c}{Within \(10\%\) of \(\OPT\)}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+\(k\)&Lower&Equal&Higher&Original&Modified\\
+\midrule
+18&543,682&1,775,890&180,428&75.86\%&79.28\%\\
+36&907,414&1,351,289&241,297&83.49\%&87.46\%\\
+72&1,340,255&893,766&265,979&93.39\%&96.06\%\\
+144&1,830,105&471,707&198,188&99.54\%&99.88\%\\
+\bottomrule
+\end{tabular}
+\tablecap{Averages conceal individual losses. At 144 requests the modified rule
+is cheaper on 73.20\% of orders and more expensive on 7.93\%.}
+\end{visual}
+
+\lead{Where this rule can help.}
+The integer edge weights create ties. Across the 144-request runs,
+18,019,255 decisions admitted tied paths, and 5,115,956 selected a path
+other than the first candidate in the current state. With independent
+continuous weights, distinct path costs are typically unequal and the
+two rules coincide. A population with nonuniform demand would call for
+a weighted distance sum if credible site probabilities were available.
+
+\lead{Independent graph check.}
+The rule was first explored on a subset of the main simulation pool. We
+then kept it fixed and ran it on the five separate batches of
+Table~\ref{tab:robust}, using the same inputs for both policies. Mean savings
+were positive in all 20 combinations of graph parameters and request count,
+ranging from \(0.434\) to \(0.663\) percentage points. These batches share the
+same integer-weight model.
+
+\nextsection{An application in AI infrastructure}{Serving a shared KV-cache block}\label{sec:cache}
+\noindent During language-model inference, the attention keys and values for a
+reused prefix can be cached. A worker handling a later request may be able
+to fetch an existing block and skip part of the computation. Mooncake, a serving
+system developed for Kimi, manages such data across machines~\cite{moon}.
+A concrete decision in the open-source store is which replica to read.
+
+\lead{The implementation.}
+The historical policy preferred local memory and could fall back to the first
+eligible remote memory replica. A July 2026 change introduced optional remote
+scoring, with a built-in preference for RDMA over TCP. An October change
+added request-local network-adapter and NUMA affinity~\cite{moonchange}.
+These are source-selection mechanisms. The following model isolates a
+mathematical question about locality. No hardware timings are inferred.
+
+\topic{A case where the future has no value}
+Consider one immutable block. Each vertex is a worker that can retain and
+serve a copy until the end of the interval. The first worker holds the block.
+Every pair of workers can transfer it directly, paying \(a>0\) within one
+rack and \(b\ge a\) across racks. Intermediate switches cannot store copies.
+There are no evictions, queues or simultaneous bandwidth constraints.
+
+\begin{visual}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+  \foreach \x/\lab in {0/1,4.4/2,8.8/3} {
+    \draw[black!65,rounded corners=2pt] (\x,0) rectangle ++(3,1.39);
+    \node at (\x+1.5,-.33) {Rack \lab};
+    \node[dot] at (\x+.54,.96) {};
+    \node[dot] at (\x+1.52,.4) {};
+    \node[dot] at (\x+2.48,.96) {};
+    \draw[ar] (\x+.59,.91)--node[below left,inner sep=1pt]{\(a\)} (\x+1.44,.44);
+    \draw[ar] (\x+1.60,.44)--node[below right,inner sep=1pt]{\(a\)} (\x+2.4,.91);
+  }
+  \foreach \x in {0,4.4} \draw[ar,dashed] (\x+2.6,.96)--node[above]{\(b\)} (\x+4.83,.96);
+\end{tikzpicture}
+\fig{One possible order for nine workers. A rack needs a single incoming copy.
+Later requests within it can copy locally. The arrows show transfers, not physical switches.}
+\end{visual}
+
+\begin{prop}[Two transfer prices]\label{prop:rack}
+If \(k\) distinct requested workers occupy \(r\) racks, including the initial
+holder, then for every order
+\[
+ \Greedy=\OPT=(k-r)a+(r-1)b.
+\]
+\end{prop}
+\begin{proof}
+Serving the \(k\) workers requires at least \(k-1\) transfers, including at least
+\(r-1\) that cross racks. The cost is at least
+\((k-1)a+(r-1)(b-a)\), even if extra workers can relay copies.
+Greedy pays \(b\) once for the first worker in each new rack and \(a\) for
+each later arrival there. These charges meet the lower bound.
+\end{proof}
+
+\lead{A stability check.}
+If every actual price lies between its model value and \(1+\varepsilon\)
+times that value, connecting to a previously served worker in the same
+rack when possible still bounds each greedy payment by the corresponding
+scaled amount. The original lower bound remains valid, giving a ratio at
+most \(1+\varepsilon\). Time-varying load and eviction fall outside this argument.
+
+
+\lead{A numerical check.}
+For eight racks of eight workers each, let \(a=1\) and \(b=4\).
+Copying only from the original holder takes 56 cross-rack transfers and
+7 local transfers, at cost \(231\). Reusing copies within each rack gives
+7 cross-rack and 56 local transfers, at cost \(84\). These counts follow from
+the model. A useful implementation test would hold the request trace fixed
+and compare cross-rack bytes and tail latency with and without locality
+scoring. Lower transfer cost alone need not reduce latency under queueing.
+
+\appendix
+\nextsection{Offline optimality certificates}{How the offline denominator is verified}\label{sec:cert}
+\noindent At \(k=144\), a textbook subset DP is impractical. The experiments use
+a directed-cut formulation and store a certificate with every optimum. The
+solver may use floating point. The final verification uses integer arithmetic.
+
+\topic{A feasible tree and valid inequalities}
+Choose a terminal root \(r\), replace each edge by its two directed arcs of the
+same cost, and let \(x_a\) indicate whether arc \(a\) is selected. For a set of
+vertices \(U\), write \(\delta^-(U)\) for arcs entering \(U\), and
+\(x(A)=\sum_{a\in A}x_a\). Orient a pruned optimal tree away from \(r\). Then
+\[
+ x(\delta^-(U))\ge 1
+ \quad\text{whenever}\quad
+ U\subseteq V\setminus\{r\},\qquad U\cap T\ne\varnothing.
+\]
+\noindent Every such set must be entered on a root-to-terminal path. The root has
+no parent, every other terminal has one, and an optional vertex has at most
+one. A used optional vertex has an outgoing arc, since a nonterminal leaf
+can be pruned. For a selected arc \(v\to u\) with \(v\ne r\), the parent
+arc of \(v\) must be different from \(u\to v\). The solver adds violated cuts
+as needed. All these inequalities hold for some optimum.
+
+A stored undirected tree of cost \(C\) proves \(\OPT\le C\). The verifier
+checks the edge identifiers, absence of cycles, terminal connectivity and
+sum of weights. The other direction needs only a subset of valid inequalities.
+
+\topic{An integer lower bound}
+Write each selected inequality as \(a_j^\top x\ge b_j\), reversing signs for
+upper bounds. Take nonnegative integer multipliers \(\lambda_j\), let \(c\)
+be the arc costs and fix a common scale \(Q=10^6\). With
+\(z=Qc-\sum_j\lambda_j a_j\), every feasible binary vector satisfies
+\[
+ Qc^\top x
+ = \sum_j \lambda_j a_j^\top x+z^\top x
+ \ \ge\ \sum_j\lambda_j b_j+\sum_a\min\{0,z_a\}
+ =: L.
+\]
+\noindent Negative residuals are charged in full, so rounding a multiplier cannot
+produce an invalid bound. If a branch fixes \(x_a\), replace \(\min\{0,z_a\}\)
+by \(z_ax_a\). The two branches \(x_a=0\) and \(x_a=1\) exhaust all possibilities,
+and the parent takes the smaller bound. The acceptance condition is
+\[
+ (C-1)Q<L\le CQ.
+\]
+Since the optimum is integral, this proves \(\OPT=C\). For the main
+2,000 instances, only graph 489 at \(k=18\) needed an explicit split in
+its stored proof. All 4,000 additional instances are verified by the same
+checker. Run \cmd{python3 run.py check} to verify the certificates without
+installing a numerical solver.
+
+\nextsection{Further reading and replication}{Reproduction and sources}\label{sec:refs}
+\noindent The repository contains the exact input graphs, candidate trees and
+lower bounds, per-graph cost histograms, order seeds, and the code for each
+figure and table. The following commands run from its root.
+
+\begin{visual}
+\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Command & What it checks or reproduces\\
+\midrule
+\cmd{python3 run.py demo --trace}&Opening example, adversarial choices, rack costs\\
+\cmd{python3 run.py check}&Offline certificates, aggregate identities, tables and figures\\
+\cmd{python3 run.py replay --jobs 3}&All arrival orders and both tie rules with the C++17 engine\\
+\cmd{python3 run.py rebuild --jobs 3}&Graph sampling, new solves with HiGHS, then all replays\\
+\bottomrule
+\end{tabularx}
+\end{visual}
+\noindent The first two commands require only the Python standard library.
+The project home is
+\href{https://github.com/Raysance/online-steiner-tree}{\texttt{github.com/Raysance/online-steiner-tree}}.
+The file \cmd{METHODS.md} documents the seed schedule and the fields in each data file.
+
+\lead{Scope and attribution.}
+The worst-case bounds and subset recurrence are classical. The fixed-set MST
+is an established way to improve Steiner solutions~\cite{puw}. The paired
+replays, first-violation diagnostic, one-exchange measurements, and tie
+comparison in these notes are a computational study of those ideas.
+No priority claim is made for the individual observations. The replica model
+is a simplified application, and the forest result is a separate theorem.
+The authors of~\cite{gh} credit OpenAI's GPT Astra with assistance on parts
+of their proofs and exposition, and also acknowledge Gemini Argon.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\renewcommand{\refname}{References}
+\phantomsection\pdfbookmark[2]{References}{cited}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}
+\bibitem{iw} M. Imase and B. M. Waxman.
+\href{https://doi.org/10.1137/0404033}{Dynamic Steiner tree problem}.
+\emph{SIAM Journal on Discrete Mathematics}, 4(3), 369--384, 1991.
+\bibitem{dw} S. E. Dreyfus and R. A. Wagner.
+\href{https://doi.org/10.1002/net.3230010302}{The Steiner problem in graphs}.
+\emph{Networks}, 1(3), 195--207, 1971.
+\bibitem{puw} T. Pajor, E. Uchoa and R. F. Werneck.
+\href{https://arxiv.org/abs/1412.2787}{A robust and scalable algorithm for the Steiner problem in graphs}.
+arXiv:1412.2787, 2014, Section 2.
+\bibitem{tk} T. Kesselheim.
+\href{https://www.thomas-kesselheim.de/lecturenotes/aau/lecturenotes02.pdf}{Online Steiner Tree}.
+\emph{Algorithms and Uncertainty}, Lecture 2, Winter 2026/27, Sections 4--5.
+\bibitem{bc} P. Berman and C. Coulston.
+\href{https://doi.org/10.1145/258533.258618}{On-line algorithms for Steiner tree problems}.
+\emph{STOC}, 344--353, 1997.
+\bibitem{gh} I. Gholami, I. Hajiaghayi, M. Hajiaghayi and P. Jabbarzade.
+\href{https://arxiv.org/abs/2610.40569}{The tight competitive ratio of Greedy for online Steiner forest}.
+Preprint, arXiv:2610.40569, October 29, 2026.
+See also the \href{https://arxiv.org/pdf/2610.40569\#page=39}{acknowledgments}.
+\bibitem{moon} R. Qin et al.
+\href{https://www.usenix.org/conference/fast25/presentation/qin}{Mooncake: Trading More Storage for Less Computation---A KVCache-centric Architecture for Serving LLM Chatbot}.
+\emph{USENIX FAST}, 155--170, 2025.
+\bibitem{moonchange} Mooncake contributors.
+\href{https://github.com/kvcache-ai/Mooncake/commit/75906c723b}{Remote replica scoring}, July 14, 2026.
+\href{https://github.com/kvcache-ai/Mooncake/pull/4631}{Request-local HCA/NUMA affinity}, October 2026.
+\href{https://github.com/kvcache-ai/Mooncake/blob/c5e6d02ec370b3d408230d0344b207ca0a4fc5fa/mooncake-store/include/replica_selection.h}{Replica selection at revision \texttt{c5e6d02}}.
+\bibitem{stoch} N. Garg, A. Gupta, S. Leonardi and P. Sankowski.
+\href{https://cs.nyu.edu/~ag10120/papers/stoch-online.pdf}{Stochastic analyses for online combinatorial optimization problems}.
+\emph{SODA}, 942--951, 2008.
+\end{thebibliography}
+\endgroup
+\label{last}
+\end{document}

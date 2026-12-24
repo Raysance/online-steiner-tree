@@ -1,0 +1,4 @@
+policy,workers,cross_rack,cost
+original_holder,64,56,231
+nearest_copy,64,7,84
+offline_optimum,64,7,84

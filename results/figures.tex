@@ -1,0 +1,99 @@
+% Generated from summary and matched trajectories. Compile with pdflatex.
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,tikz}
+\usepackage[margin=24mm]{geometry}
+\pagestyle{empty}
+% BEGIN GENERATED TIKZ
+\newcommand{\CostBands}{%
+\begin{tikzpicture}[x=.837cm,y=.74cm,font=\small]
+  \foreach \x in {0,2,4,6,8,10,12,14} {
+    \draw[black!17] (\x,.6)--(\x,4.44);
+    \node[below] at (\x,.53) {\(\x\%\)};
+  }
+  \draw[densely dashed,black!65] (10,.55)--(10,4.55);
+  \node[above] at (10,4.55) {\footnotesize tolerance};
+  \foreach \k/\y/\lo/\md/\hi in {18/4/2.07254/6.66667/13.21839,
+    36/3/3.13480/6.64207/11.21495,
+    72/2/3.71179/6.26350/9.39597,
+    144/1/3.80952/5.56492/7.60870} {
+    \node[anchor=east] at (-.18,\y) {\(k=\k\)};
+    \draw[line width=.85pt] (\lo,\y)--(\hi,\y);
+    \foreach \a in {\lo,\hi} \draw (\a,\y) ++(0,-.12)--++(0,.24);
+    \fill (\md,\y) circle (2pt);
+    \node[above,inner sep=3pt] at (\md,\y)
+      {\footnotesize\(\pgfmathprintnumber[fixed,precision=2,fixed zerofill]{\md}\%\)};
+  }
+\end{tikzpicture}}
+\newcommand{\GapLines}{%
+\begin{tikzpicture}[x=3.24cm,y=.505cm,font=\small]
+  \foreach \y in {0,2,4,6,8} {
+     \draw[black!17] (0,\y)--(3,\y);
+     \node[left] at (-.04,\y) {\(\y\%\)};
+  }
+  \foreach \x/\k in {0/18,1/36,2/72,3/144} \node[below] at (\x,-.08) {\(k=\k\)};
+  \draw[line width=1.1pt] plot coordinates {(0,7.27134) (1,6.96237) (2,6.44196) (3,5.65321)};
+  \draw[dashed,line width=.8pt] plot coordinates {(0,6.59074) (1,5.41582) (2,3.56569) (3,0.92878)};
+  \draw[densely dotted,line width=1.1pt] plot coordinates {(0,0.68060) (1,1.54655) (2,2.87627) (3,4.72443)};
+  \foreach \p in {(0,7.27134),(1,6.96237),(2,6.44196),(3,5.65321)} \fill \p circle (1.9pt);
+  \foreach \p in {(0,6.59074),(1,5.41582),(2,3.56569),(3,0.92878)} \draw[fill=white] \p circle (2.1pt);
+  \foreach \p in {(0,0.68060),(1,1.54655),(2,2.87627),(3,4.72443)} \draw[fill=white] \p ++(-2pt,-2pt) rectangle ++(4pt,4pt);
+  \node[right] at (3.04,5.78) {Total};
+  \node[right] at (3.04,4.58) {Edge choice};
+  \node[right] at (3.04,.93) {Vertex set};
+\end{tikzpicture}}
+\newcommand{\ViolationCurve}{%
+\begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
+  \foreach \y in {0,25,50,75,100} {
+    \draw[black!18] (0,\y)--(144,\y);
+    \node[left] at (0,\y) {\(\y\%\)};
+  }
+  \foreach \x in {0,20,36,72,108,144} \node[below] at (\x,-1.5) {\(\x\)};
+  \draw[black!55,dashed] (20,0)--(20,52.07856);
+  \draw[line width=1.05pt] plot coordinates {
+     (1,0.00000) (2,0.00000) (3,0.36132) (4,1.14800) (5,2.38696) (6,4.07120)
+     (7,6.20280) (8,8.73832) (9,11.59896) (10,14.76412) (11,18.19728) (12,21.79520)
+     (13,25.54548) (14,29.39072) (15,33.28664) (16,37.15824) (17,40.99936) (18,44.78396)
+     (19,48.47968) (20,52.07856) (21,55.52956) (22,58.85392) (23,62.03096) (24,65.02852)
+     (25,67.85192) (26,70.51968) (27,73.00000) (28,75.34084) (29,77.51072) (30,79.53016)
+     (31,81.40820) (32,83.11020) (33,84.68900) (34,86.15880) (35,87.48568) (36,88.70532)
+     (37,89.83044) (38,90.84532) (39,91.76796) (40,92.60944) (41,93.36340) (42,94.04984)
+     (43,94.67636) (44,95.23836) (45,95.73824) (46,96.19588) (47,96.60792) (48,96.97908)
+     (49,97.30320) (50,97.60232) (51,97.86640) (52,98.10300) (53,98.31644) (54,98.50844)
+     (55,98.67660) (56,98.82632) (57,98.96064) (58,99.08184) (59,99.18732) (60,99.27876)
+     (61,99.36064) (62,99.43476) (63,99.49888) (64,99.55948) (65,99.61088) (66,99.65816)
+     (67,99.69700) (68,99.73280) (69,99.76448) (70,99.79252) (71,99.81740) (72,99.84024)
+     (73,99.85956) (74,99.87560) (75,99.89028) (76,99.90380) (77,99.91536) (78,99.92544)
+     (79,99.93376) (80,99.94152) (81,99.94816) (82,99.95432) (83,99.95900) (84,99.96412)
+     (85,99.96880) (86,99.97168) (87,99.97480) (88,99.97868) (89,99.98124) (90,99.98320)
+     (91,99.98512) (92,99.98680) (93,99.98792) (94,99.98940) (95,99.99056) (96,99.99188)
+     (97,99.99272) (98,99.99356) (99,99.99416) (100,99.99488) (101,99.99536) (102,99.99576)
+     (103,99.99628) (104,99.99668) (105,99.99700) (106,99.99728) (107,99.99748) (108,99.99768)
+     (109,99.99796) (110,99.99804) (111,99.99820) (112,99.99828) (113,99.99856) (114,99.99872)
+     (115,99.99884) (116,99.99896) (117,99.99920) (118,99.99920) (119,99.99928) (120,99.99944)
+     (121,99.99952) (122,99.99960) (123,99.99960) (124,99.99960) (125,99.99964) (126,99.99964)
+     (127,99.99968) (128,99.99968) (129,99.99972) (130,99.99972) (131,99.99976) (132,99.99980)
+     (133,99.99980) (134,99.99984) (135,99.99984) (136,99.99984) (137,99.99984) (138,99.99984)
+     (139,99.99984) (140,99.99984) (141,99.99984) (142,99.99988) (143,99.99992) (144,99.99992)};
+  \fill (20,52.07856) circle (2pt);
+  \path (20,52.07856) edge[thin] (27,42);
+  \node[right,fill=white,inner sep=2pt] at (27,42) {Request 20\quad \(52.08\%\)};
+  \node[below] at (72,-12) {Requests served};
+\end{tikzpicture}}
+% END GENERATED TIKZ
+\begin{document}
+\begin{center}
+{\Large\bfseries Online Steiner Tree}\\[18pt]
+{\large Relative cost above the offline optimum}\\[4pt]
+\CostBands\par
+Endpoints mark the 10th and 90th percentiles. The dot is the median.
+\par\vspace{20pt}
+{\large Mean relative excess cost by component}\\[8pt]
+\GapLines\par
+The vertex-set and edge-choice terms add to the total in every run.
+\par\vspace{20pt}
+{\large Fraction of trajectories with a strict cycle violation}\\[8pt]
+\ViolationCurve\par
+Each of 2,500,000 trajectories follows one fixed order for 144 requests.
+\end{center}
+\end{document}
