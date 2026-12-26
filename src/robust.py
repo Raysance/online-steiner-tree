@@ -54,8 +54,9 @@ def batch(graphs, costs, n, m, path, temp, jobs, tie=False):
             print(*(costs[g["id"],k] for k in K), file=f)
     exe = compile_at("replay", n, m, temp, tie=tie)
     output_name = "ties.csv" if tie else "runs.csv"
+    extra = [] if tie else [str(path/"edge_counts.csv")]
     with inp.open('rb') as fi, (path/output_name).open("wb") as fo:
-        subprocess.run([exe,str(jobs)],stdin=fi,stdout=fo,check=True)
+        subprocess.run([exe, str(jobs), *extra], stdin=fi, stdout=fo, check=True)
 
 
 

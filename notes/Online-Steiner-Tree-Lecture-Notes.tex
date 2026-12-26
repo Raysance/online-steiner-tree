@@ -122,6 +122,32 @@
   \node[right] at (3.04,4.58) {Edge choice};
   \node[right] at (3.04,.93) {Vertex set};
 \end{tikzpicture}}
+\newcommand{\SharedCosts}{%
+\begin{tikzpicture}[x=.085cm,y=1.23cm,font=\small]
+  \node at (-23,3.64) {\(k\)};
+  \node at (52,3.64) {Cost per 100 units of OPT};
+  \node at (121,3.64) {Premium};
+  \node at (141,3.64) {Excess};
+  \draw[thin] (-29,3.42)--(151,3.42);
+  \foreach \k/\y/\shared/\off/\on/\price/\gap in {18/3/76.21/23.79/31.07/30.56/7.27,
+    36/2/78.90/21.10/28.06/33.00/6.96,
+    72/1/81.89/18.11/24.55/35.58/6.44,
+    144/0/84.57/15.43/21.09/36.63/5.65} {
+    \node at (-23,\y) {\(\k\)};
+    \node[anchor=east] at (-1,\y+.17) {\footnotesize OPT};
+    \node[anchor=east] at (-1,\y-.17) {\footnotesize Greedy};
+    \fill[black!13] (0,\y-.34) rectangle (\shared,\y+.34);
+    \draw (0,\y-.34) -- (0,\y+.34) -- (100,\y+.34) -- (100,\y)
+       -- ({100+\gap},\y) -- ({100+\gap},\y-.34) -- cycle;
+    \draw (\shared,\y-.34)--(\shared,\y+.34) (\shared,\y)--(100,\y);
+    \node at ({\shared/2},\y) {\(\shared\) shared};
+    \node at ({(100+\shared)/2},\y+.17) {\footnotesize\(\off\)};
+    \node at ({(100+\gap+\shared)/2},\y-.17) {\footnotesize\(\on\)};
+    \node at (121,\y) {\(\price\%\)};
+    \node at (141,\y) {\(\gap\%\)};
+  }
+  \draw[thin] (-29,-.49)--(151,-.49);
+\end{tikzpicture}}
 \newcommand{\ViolationCurve}{%
 \begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
   \foreach \y in {0,25,50,75,100} {
@@ -206,8 +232,8 @@ verifies that 8 is optimal.
 In our random graphs, increasing the number of requests from 18 to 144
 reduces the mean relative excess cost from \(7.27\%\) to \(5.65\%\).
 Yet exact matches fall from \(49{,}254\) to just one in equally large samples.
-We will see how an early choice of edges can rule out equality forever, even
-as its relative cost becomes small.
+Greedy buys a larger share of the edges in an optimal tree, measured by
+cost. Even one poor edge choice can rule out equality for the rest of a run.
 
 \smallskip
 \noindent\small\textit{Reading guide.}
@@ -624,9 +650,9 @@ not agree.
 
 \nextsection{Experiment 1}{How close does Greedy get on these graphs?}\label{sec:expone}
 \noindent As the number of terminals grows, both strategies pay more. The average
-absolute difference grows too, from \(12.68\) to \(37.38\). The relative gap
-shrinks because the optimum grows faster. The last two columns below reveal
-why a mean alone can be misleading.
+absolute difference grows too, from \(12.68\) to \(37.38\). The mean of the
+individual relative gaps falls. The last two columns show how often Greedy
+comes close and how often it matches the optimum exactly.
 
 \begin{visual}
 \begin{tabular}{@{}rrrrrr@{}}
@@ -771,14 +797,14 @@ of the other two. The horizontal axis doubles the request count at each step.}
 An exact hit is the intersection of the two preceding events.}
 \label{tab:parts}
 \end{visual}
-\lead{Why the mean ratio falls.}
+\lead{How the two changes add up.}
 Between 18 and 144 requests the vertex-set term falls by 5.662 percentage
 points, while the edge-choice term rises by 4.044 points. The net decline is
 1.618 points. Each of the 500 graphs shows these two opposing movements.
 Their sum decreases on 418 graphs and increases on 82. The graph-paired
 95\% interval for the mean decline is \([1.48,1.76]\) percentage points.
 
-\lead{Why exact hits disappear.}
+\lead{Why exact hits become rare.}
 The condition \(M=\OPT\) by itself is insufficient. At \(k=144\) it holds
 167,771 times, yet only two runs satisfy \(\ALG=M\). We can inspect both.
 \begin{visual}
@@ -791,12 +817,135 @@ Graph&Order&\(\ALG\)&\(M\)&\(\OPT\)&Remaining obstruction\\
 \bottomrule
 \end{tabular}
 \end{visual}
-\noindent The two terms are a cost accounting identity. They need not be independent
-or causal. In fact the same decision selects both edges and junctions.
-Nor is the mean trend a monotonicity theorem. In a triangle with
-\(w(AB)=3\) and \(w(AC)=w(BC)=2\), order \(A,B,C\) raises the ratio from
-\(3/3\) to \(5/4\) even though all vertices are now required.
+\noindent Choose an MST of \(G[S]\) that keeps as many purchased edges as possible.
+Reaching it takes \(0.57\) replacements per run at \(k=18\) and \(12.24\)
+at \(k=144\). The saving per replacement changes much less, from \(2.06\)
+to \(2.55\) cost units. Many small errors can rule out equality while
+leaving the ratio close to one.
 
+The two terms tell us where the loss occurs. To see why the fall in one
+outweighs the rise in the other, we now compare the edges of the two
+trees directly.
+
+
+\continued{Experiment 2}{How much of the optimum does Greedy buy?}\label{sec:overlap}
+\noindent In Figure~\ref{fig:map}, the two trees spend 6 on the same four edges.
+After cancelling those edges, we are comparing \(AB\) at cost 4 with \(AX\)
+at cost 2. Greedy pays twice as much on the part that differs. The excess
+on the whole tree is only \(2/8=25\%\).
+
+\topic{Cancel the common edges}
+For each graph and \(k\), fix one optimal tree \(F^*\) across all arrival orders.
+For a Greedy tree \(F\), let \(H=w(F\cap F^*)\). Normalize each run by its
+own \(\OPT\), then average at fixed \(k\). The two remaining costs are
+\[
+ u=\operatorname{mean}\!\left[\frac{\OPT-H}{\OPT}\right],
+ \qquad
+ v=\operatorname{mean}\!\left[\frac{\ALG-H}{\OPT}\right].
+\]
+\noindent Here \(u\) is the fraction of the optimal budget that Greedy spends
+differently. For \(u>0\), let \(p=v/u-1\) be the premium on that fraction.
+We divide after averaging, so identical trees contribute two zeros to
+the means without requiring a division by zero.
+\[
+ \overline g = v-u = u\left(\frac vu-1\right) = u\,p.
+\]
+
+\begin{visual}
+\SharedCosts
+\fig{Each pair uses the same scale. Shading shows the cost of edges in both
+trees. The white parts give \(100u\) and \(100v\). Percentages use unrounded values.}
+\label{fig:overlap}
+\end{visual}
+
+\lead{Why the total falls.}
+From 18 to 144 requests, the share of OPT missing from Greedy falls from
+\(23.79\%\) to \(15.43\%\). To keep the original \(7.27\%\) excess on that
+smaller share, the premium would have to reach \(47.11\%\). It reaches only
+\(36.63\%\). The two effects therefore combine to give
+\[
+ \begin{aligned}
+ k=18\quad & 23.79\% \times 30.56\% \ \simeq\ 7.27\%,\\
+ k=144\quad & 15.43\% \times 36.63\% \ \simeq\ 5.65\%.
+ \end{aligned}
+\]
+\noindent The premium \(p\) compares what the two trees spend on their unshared
+edges. The edge-choice term \(\egap\) measures what Greedy could save by
+rewiring its own vertices. They need not move together.
+
+\lead{Could a different optimum erase the trend?}
+Among all choices of one optimal tree per graph and \(k\), the mean shared
+fraction ranges from \(75.23\%\) to \(77.08\%\) at \(k=18\), and from
+\(83.26\%\) to \(85.80\%\) at \(k=144\). Even the largest early value is below the smallest
+late value. Appendix~\ref{sec:cert} gives the certificates.
+
+\continued{Experiment 2}{Why do the trees agree on more of the cost?}\label{sec:local}
+\noindent Mark an edge if it is the \emph{unique cheapest} edge incident to at
+least one of its endpoints. Call this set \(L\). We mark each edge once,
+before seeing the requests. This gives us the same two groups of edges
+at all four request counts.
+
+\begin{lemma}\label{lem:forced}
+If \(xy\in L\) and both endpoints are required, every optimal tree contains
+\(xy\). If the edge is strictly cheapest at \emph{both} endpoints, Greedy
+also buys it, in every order.
+\end{lemma}
+\begin{proof}
+Suppose \(xy\) is strictly cheapest at \(x\). If an optimum omits it,
+add \(xy\) and delete the first edge of the old \(x\)-to-\(y\) path.
+The tree stays connected and costs strictly less, a contradiction.
+
+Now assume the edge is strictly cheapest at both ends. If one endpoint
+is already in the online tree when the other joins, the cheapest route
+from the new endpoint to the tree is the edge itself. Any shortest
+attachment passing through that endpoint must use this route. If the two
+first enter together, the shortest path between them must also be \(xy\).
+\end{proof}
+
+\lead{More edges have two required endpoints.}
+For any fixed edge, uniform sampling without replacement gives
+\[
+ \Pr(x,y\in T)=\frac{k(k-1)}{n(n-1)}
+ \quad\text{which rises from }0.99\%\text{ to }66.86\%\quad(n=176).
+\]
+\noindent The mean number of marked edges with both endpoints required grows
+from \(1.13\) to \(79.04\) per graph. Greedy can miss edges that are cheapest
+at only one end. At \(k=144\) it buys \(76.91\) of the \(79.04\) on average.
+That is \(97.30\%\) by count and \(96.00\%\) by cost.
+
+\topic{Where the shared cost grows}
+Within each group, \emph{coverage} is the fraction of optimal spending
+that Greedy shares. We sum the normalized costs before dividing.
+\begin{visual}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Coverage within group} & \\
+\cmidrule(lr){3-4}
+\(k\)&OPT spent on \(L\)&\(L\)&Outside \(L\)&Overall coverage\\
+\midrule
+18&34.83\%&86.73\%&70.58\%&76.21\%\\
+36&38.22\%&89.92\%&72.08\%&78.90\%\\
+72&44.97\%&93.19\%&72.66\%&81.89\%\\
+144&56.34\%&95.38\%&70.61\%&84.57\%\\
+\bottomrule
+\end{tabular}
+\tablecap{The groups are fixed before sampling. The second column gives the
+weight of \(L\) in the average of the two coverage rates.}
+\label{tab:marked}
+\end{visual}
+\noindent Coverage outside \(L\) is about \(71\%\) at both \(k=18\) and \(k=144\).
+The optimum spends more of its budget on \(L\), where coverage is higher
+and improves further. At \(k=144\), the two groups leave the following
+amounts unshared per 100 units of OPT.
+\[
+ 100u \simeq 56.34(1-0.9538)+43.66(1-0.7061) \simeq 15.43.
+\]
+
+\lead{Limits of the explanation.}
+Mean coverage rose and mean excess fell in all five additional batches.
+From 18 to 144 requests, coverage rose on 469 of the 500 main graphs.
+Mean excess fell on 396 of these and rose on 73. A higher premium can
+still outweigh the gain in coverage.
 
 \nextsection{Matched trajectories}{When does an edge choice become irreversible?}\label{sec:prefix}
 \noindent Two different request counts in the main experiment need not share the
@@ -1169,9 +1318,18 @@ and the parent takes the smaller bound. The acceptance condition is
 \]
 Since the optimum is integral, this proves \(\OPT=C\). For the main
 2,000 instances, only graph 489 at \(k=18\) needed an explicit split in
-its stored proof. All 4,000 additional instances are verified by the same
-checker. Run \cmd{python3 run.py check} to verify the certificates without
-installing a numerical solver.
+its stored proof. The same checker verifies the 4,000 sensitivity instances.
+
+\lead{Bounds on shared cost.}
+Let \(f_e\) count how many of \(r\) orders buy edge \(e\). Set
+\(B=(\OPT+1)r+1\) and solve twice with weights \(w_e(B\pm f_e)\).
+An extra unit of original cost cannot pay for itself, since
+\((B-r)(\OPT+1)>B\OPT\) and \(B(\OPT+1)>(B+r)\OPT\).
+Among optimal trees, the plus sign minimizes \(\sum_e w_e f_e\) over the
+chosen edges and the minus sign maximizes it. Dividing by \(r\OPT\)
+gives the extreme mean shared fractions for one graph. We average these
+extrema across graphs. The checker verifies the original costs and all
+4,000 additional certificates.
 
 \nextsection{Further reading and replication}{Reproduction and sources}\label{sec:refs}
 \noindent The repository contains the exact input graphs, candidate trees and
@@ -1194,13 +1352,14 @@ Command & What it checks or reproduces\\
 \noindent The first two commands require only the Python standard library.
 The project home is
 \href{https://github.com/Raysance/online-steiner-tree}{\texttt{github.com/Raysance/online-steiner-tree}}.
-The file \cmd{METHODS.md} documents the seed schedule and the fields in each data file.
+\cmd{METHODS.md} documents the seeds and data fields. \cmd{results/overlap.csv}
+contains the budgets in Figure~\ref{fig:overlap} and the rates in Table~\ref{tab:marked}.
 
 \lead{Scope and attribution.}
 The worst-case bounds and subset recurrence are classical. The fixed-set MST
-is an established way to improve Steiner solutions~\cite{puw}. The paired
-replays, first-violation diagnostic, one-exchange measurements, and tie
-comparison in these notes are a computational study of those ideas.
+is an established way to improve Steiner solutions~\cite{puw}. The shared-cost
+analysis, paired replays, first-violation diagnostic, exchange measurements
+and tie comparison form the computational study in these notes.
 No priority claim is made for the individual observations. The replica model
 is a simplified application, and the forest result is a separate theorem.
 The authors of~\cite{gh} credit OpenAI's GPT Astra with assistance on parts

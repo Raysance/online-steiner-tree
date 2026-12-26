@@ -12,7 +12,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from src.certificate import require
-from src import report, matched, robust, replicas, plot, ties
+from src import report, matched, robust, replicas, plot, ties, overlap
 from src.steiner import greedy, mst, random_order, village, exchange_witness
 from src.diamond import play
 
@@ -97,7 +97,8 @@ def replay(tmp, graphs, costs, jobs):
     print("Replaying 10,000,000 arrival orders ...", flush=True)
     path = tmp/"runs.csv"
     with inp.open("rb") as instructions, path.open("wb") as out:
-        subprocess.run([exe, str(jobs)], stdin=instructions, stdout=out, check=True)
+        subprocess.run([exe, str(jobs), str(tmp/"edge_counts.csv")],
+                       stdin=instructions, stdout=out, check=True)
     require(path.read_text(encoding="utf-8") == (DATA/"runs.csv").read_text(encoding="utf-8"),
             "replay differs from archived costs or MST statistics")
     print("All histogram bins and MST totals agree.", flush=True)
@@ -204,9 +205,10 @@ def main():
         stats = report.export(data, folder)
         report.print_table(stats)
         matched.write_prefixes((tmp if args.mode != "check" else DATA)/"prefix.csv", data, folder)
-        plot.draw(stats, folder/"figures.tex")
         ties.summarize((tmp if args.mode != "check" else DATA)/"ties.csv", data, folder)
         robust.study(args.mode, DATA/"robust", folder, tmp/"robust", getattr(args,"jobs",1))
+        overlap.study(args.mode, DATA, folder, tmp, getattr(args, "jobs", 1))
+        plot.draw(stats, folder/"figures.tex")
         for f in sorted(folder.iterdir()):
             require(f.read_text(encoding="utf-8") == (RESULTS/f.name).read_text(encoding="utf-8"),
                     "table does not match archive: " + f.name)
@@ -215,6 +217,7 @@ def main():
             shutil.copytree(folder, args.out)
             if args.mode != "check":
                 shutil.copyfile(path, args.out/"runs.csv")
+                shutil.copyfile(tmp/"edge_counts.csv", args.out/"edge_counts.csv")
                 shutil.copyfile(tmp/"prefix.csv", args.out/"prefix.csv")
                 shutil.copyfile(tmp/"ties.csv", args.out/"tie_records.csv")
                 for dst in sorted((tmp/"robust").glob("*/*.*")):
@@ -222,7 +225,7 @@ def main():
                     subfolder.mkdir(exist_ok=True, parents=True)
                     shutil.copyfile(dst, subfolder/dst.name)
             if args.mode == "rebuild":
-                for name in ("opt.jsonl", "graphs.jsonl"):
+                for name in ("opt.jsonl", "graphs.jsonl", "overlap_bounds.jsonl.gz"):
                     shutil.copyfile(tmp/name, args.out/name)
             print("Saved", args.out.resolve())
         print("OK:", args.mode)

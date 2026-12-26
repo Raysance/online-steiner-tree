@@ -6,6 +6,7 @@
 #include <atomic>
 #include <cassert>
 #include <cstdint>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -175,9 +176,11 @@ struct Totals {
     int match=0, possible=0, exact=0, near=0;
     int first_mst_only=0, first_opt=0, cost_mst_only=0;
     std::map<int,int> hist;
+    std::array<int,M> purchases{};
     void record(const Tree& t, const Diagnostic& d, int opt, int run) {
         assert(opt<=d.mst && d.mst<=t.cost);
         ++hist[t.cost];
+        for (int e=0; e<M; ++e) purchases[e]+=int(t.bought[e]);
         cost+=t.cost;
         mst+=d.mst;
         vertices+=t.size;
@@ -196,9 +199,9 @@ struct Totals {
     }
 };
 
-std::string simulate(const Instance& g, int runs) {
+std::string simulate(const Instance& g, int runs, std::string& frequencies) {
     const Cache cache(g);
-    std::ostringstream out;
+    std::ostringstream out, counts;
     for (size_t h=0; h<K.size(); ++h) {
         int k=K[h];
         Totals t;
@@ -224,7 +227,11 @@ std::string simulate(const Instance& g, int runs) {
             sep=true;
         }
         out << '\n';
+        counts << g.id << ',' << k << ',' << runs << ',' << t.cost;
+        for (int f:t.purchases) counts << ',' << f;
+        counts << '\n';
     }
+    frequencies=counts.str();
     return out.str();
 }
 
@@ -247,12 +254,19 @@ int main(int argc, char** argv) {
         for (int& x:g.opt) { std::cin >> x; if (!std::cin || x<=0) return 3; }
     }
     std::vector<std::string> lines(count);
+#if !defined(OST_PREFIX) && !defined(OST_TIES)
+    std::vector<std::string> frequencies(count);
+#endif
     std::atomic<int> next(0), done(0);
     auto worker=[&](){
         for (;;) {
             int i=next++;
             if (i>=count) return;
+#if defined(OST_PREFIX) || defined(OST_TIES)
             lines[i]=simulate(graphs[i],runs);
+#else
+            lines[i]=simulate(graphs[i],runs,frequencies[i]);
+#endif
             int n=++done;
             if (n%100==0) std::cerr << n << " / " << count << " graphs replayed\n";
         }
@@ -267,6 +281,17 @@ int main(int argc, char** argv) {
     std::cout << "id,k,runs,opt,sum_base,sum_alt,wins,losses,tied_steps,changed_steps,"
                  "truncated_steps,base_within,alt_within\n";
 #else
+    // Keep the old histogram stream byte-identical. Record edge counts in
+    // input order, one row per graph and k, from exactly the same decisions.
+    if (argc>2) {
+        std::ofstream counts(argv[2]);
+        counts << "id,k,runs,sum_alg";
+        for (int e=0; e<M; ++e) counts << ",e" << e;
+        counts << '\n';
+        for (const auto& row:frequencies) counts << row;
+        counts.close();
+        if (!counts) return 4;
+    }
     std::cout << "id,k,runs,opt,sum_alg,sum_mst,sum_vertices,sum_surplus,sum_free,"
                  "sum_changes,alg_eq_mst,mst_eq_opt,alg_eq_opt,within_10,"
                  "first_mst_only,cost_mst_only,first_opt,cost_histogram\n";

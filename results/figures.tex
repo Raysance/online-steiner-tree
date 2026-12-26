@@ -1,4 +1,4 @@
-% Generated from summary and matched trajectories. Compile with pdflatex.
+% Generated from cost, overlap and trajectory records. Compile with pdflatex.
 \documentclass[a4paper,11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,tikz}
@@ -41,6 +41,32 @@
   \node[right] at (3.04,5.78) {Total};
   \node[right] at (3.04,4.58) {Edge choice};
   \node[right] at (3.04,.93) {Vertex set};
+\end{tikzpicture}}
+\newcommand{\SharedCosts}{%
+\begin{tikzpicture}[x=.085cm,y=1.23cm,font=\small]
+  \node at (-23,3.64) {\(k\)};
+  \node at (52,3.64) {Cost per 100 units of OPT};
+  \node at (121,3.64) {Premium};
+  \node at (141,3.64) {Excess};
+  \draw[thin] (-29,3.42)--(151,3.42);
+  \foreach \k/\y/\shared/\off/\on/\price/\gap in {18/3/76.21/23.79/31.07/30.56/7.27,
+    36/2/78.90/21.10/28.06/33.00/6.96,
+    72/1/81.89/18.11/24.55/35.58/6.44,
+    144/0/84.57/15.43/21.09/36.63/5.65} {
+    \node at (-23,\y) {\(\k\)};
+    \node[anchor=east] at (-1,\y+.17) {\footnotesize OPT};
+    \node[anchor=east] at (-1,\y-.17) {\footnotesize Greedy};
+    \fill[black!13] (0,\y-.34) rectangle (\shared,\y+.34);
+    \draw (0,\y-.34) -- (0,\y+.34) -- (100,\y+.34) -- (100,\y)
+       -- ({100+\gap},\y) -- ({100+\gap},\y-.34) -- cycle;
+    \draw (\shared,\y-.34)--(\shared,\y+.34) (\shared,\y)--(100,\y);
+    \node at ({\shared/2},\y) {\(\shared\) shared};
+    \node at ({(100+\shared)/2},\y+.17) {\footnotesize\(\off\)};
+    \node at ({(100+\gap+\shared)/2},\y-.17) {\footnotesize\(\on\)};
+    \node at (121,\y) {\(\price\%\)};
+    \node at (141,\y) {\(\gap\%\)};
+  }
+  \draw[thin] (-29,-.49)--(151,-.49);
 \end{tikzpicture}}
 \newcommand{\ViolationCurve}{%
 \begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
@@ -92,6 +118,13 @@ Endpoints mark the 10th and 90th percentiles. The dot is the median.
 \GapLines\par
 The vertex-set and edge-choice terms add to the total in every run.
 \par\vspace{20pt}
+\newpage
+{\large Which edges do both trees buy?}\\[10pt]
+\SharedCosts\par
+Shading gives the cost of common edges. White areas give the two remaining costs.\\
+The premium divides the difference by the white part of the OPT bar.\\
+The excess divides the same difference by the entire OPT bar.
+\par\vspace{24pt}
 {\large Fraction of trajectories with a strict cycle violation}\\[8pt]
 \ViolationCurve\par
 Each of 2,500,000 trajectories follows one fixed order for 144 requests.

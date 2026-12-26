@@ -3,7 +3,7 @@ from pathlib import Path
 import csv
 
 
-def macros(stats, curve):
+def macros(stats, curve, overlap):
     bands = []
     components = []
     for i, row in enumerate(stats):
@@ -16,6 +16,12 @@ def macros(stats, curve):
         return ' '.join(f"({row[0]},{row[col]:.5f})" for row in components)
     series = ["(%d,%.5f)" % (int(row['request']),float(row['cumulative_pct'])) for row in curve]
     trace = '\n     '.join(' '.join(series[i:i+6]) for i in range(0,len(series),6))
+    pairs = []
+    for j, row in enumerate(overlap):
+        vals = [row["k"], str(3-j)]
+        vals.extend(f"{float(row[name]):.2f}" for name in
+                    ("shared_pct", "opt_only_pct", "greedy_only_pct", "premium_pct", "excess_pct"))
+        pairs.append("/".join(vals))
     code = r"""% BEGIN GENERATED TIKZ
 \newcommand{\CostBands}{%
 \begin{tikzpicture}[x=.837cm,y=.74cm,font=\small]
@@ -51,6 +57,29 @@ def macros(stats, curve):
   \node[right] at (3.04,4.58) {Edge choice};
   \node[right] at (3.04,.93) {Vertex set};
 \end{tikzpicture}}
+\newcommand{\SharedCosts}{%
+\begin{tikzpicture}[x=.085cm,y=1.23cm,font=\small]
+  \node at (-23,3.64) {\(k\)};
+  \node at (52,3.64) {Cost per 100 units of OPT};
+  \node at (121,3.64) {Premium};
+  \node at (141,3.64) {Excess};
+  \draw[thin] (-29,3.42)--(151,3.42);
+  \foreach \k/\y/\shared/\off/\on/\price/\gap in {PAIRDATA} {
+    \node at (-23,\y) {\(\k\)};
+    \node[anchor=east] at (-1,\y+.17) {\footnotesize OPT};
+    \node[anchor=east] at (-1,\y-.17) {\footnotesize Greedy};
+    \fill[black!13] (0,\y-.34) rectangle (\shared,\y+.34);
+    \draw (0,\y-.34) -- (0,\y+.34) -- (100,\y+.34) -- (100,\y)
+       -- ({100+\gap},\y) -- ({100+\gap},\y-.34) -- cycle;
+    \draw (\shared,\y-.34)--(\shared,\y+.34) (\shared,\y)--(100,\y);
+    \node at ({\shared/2},\y) {\(\shared\) shared};
+    \node at ({(100+\shared)/2},\y+.17) {\footnotesize\(\off\)};
+    \node at ({(100+\gap+\shared)/2},\y-.17) {\footnotesize\(\on\)};
+    \node at (121,\y) {\(\price\%\)};
+    \node at (141,\y) {\(\gap\%\)};
+  }
+  \draw[thin] (-29,-.49)--(151,-.49);
+\end{tikzpicture}}
 \newcommand{\ViolationCurve}{%
 \begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
   \foreach \y in {0,25,50,75,100} {
@@ -71,7 +100,8 @@ def macros(stats, curve):
                         ("VERTICES",points(3)),("EDGES",points(4)),
                         ("TPOINTS",points(2).replace(' ',',')),
                         ("VPOINTS",points(3).replace(' ',',')),
-                        ("EPOINTS",points(4).replace(' ',',')),("CURVE",trace)):
+                        ("EPOINTS",points(4).replace(' ',',')),("CURVE",trace),
+                        ("PAIRDATA",",\n    ".join(pairs))):
         code = code.replace(name, value)
     return code
 
@@ -79,7 +109,9 @@ def macros(stats, curve):
 def draw(stats, out):
     with (Path(out).parent/"first_violation.csv").open(encoding="utf-8") as f:
         curve = list(csv.DictReader(f))
-    header = r"""% Generated from summary and matched trajectories. Compile with pdflatex.
+    with (Path(out).parent/"overlap.csv").open(encoding="utf-8") as f:
+        overlap = list(csv.DictReader(f))
+    header = r"""% Generated from cost, overlap and trajectory records. Compile with pdflatex.
 \documentclass[a4paper,11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,amsmath,tikz}
@@ -98,10 +130,17 @@ Endpoints mark the 10th and 90th percentiles. The dot is the median.
 \GapLines\par
 The vertex-set and edge-choice terms add to the total in every run.
 \par\vspace{20pt}
+\newpage
+{\large Which edges do both trees buy?}\\[10pt]
+\SharedCosts\par
+Shading gives the cost of common edges. White areas give the two remaining costs.\\
+The premium divides the difference by the white part of the OPT bar.\\
+The excess divides the same difference by the entire OPT bar.
+\par\vspace{24pt}
 {\large Fraction of trajectories with a strict cycle violation}\\[8pt]
 \ViolationCurve\par
 Each of 2,500,000 trajectories follows one fixed order for 144 requests.
 \end{center}
 \end{document}
 """
-    out.write_text(header+macros(stats, curve)+body, encoding="utf-8")
+    out.write_text(header+macros(stats, curve, overlap)+body, encoding="utf-8")
