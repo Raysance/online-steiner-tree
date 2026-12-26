@@ -148,6 +148,63 @@
   }
   \draw[thin] (-29,-.49)--(151,-.49);
 \end{tikzpicture}}
+\newcommand{\LocalEdges}{%
+\begin{tikzpicture}[font=\small]
+  \def\localdata{0/18/34.83/2.64/86.73/70.58,
+    1/36/38.22/6.53/89.92/72.08,
+    2/72/44.97/17.10/93.19/72.66,
+    3/144/56.34/45.66/95.38/70.61}
+  \begin{scope}[x=1.53cm,y=.050cm]
+    \node[font=\small\bfseries] at (1.50,74) {Share of OPT spent on marked edges};
+    \foreach \v in {0,20,40,60}{
+      \draw[black!21] (-.47,\v)--(3.47,\v);
+      \node[left,font=\footnotesize] at (-.51,\v) {\(\v\%\)};
+    }
+    \foreach \x/\k/\share/\both/\inside/\other in \localdata {
+      \fill[black!17] (\x-.375,0) rectangle (\x+.375,\share);
+      \fill[black!73] (\x-.375,0) rectangle (\x+.375,\both);
+      \draw[black!68,thin] (\x-.375,0) rectangle (\x+.375,\share);
+      \node[above,font=\footnotesize,fill=white,inner sep=1.6pt] at (\x,\share+1.8) {\(\share\%\)};
+      \ifnum\x=3
+        \node[font=\footnotesize,text=white,inner sep=0pt] at (\x,\both/2) {\(\both\%\)};
+      \fi
+      \node[below] at (\x,-1.4) {\(\k\)};
+    }
+    \draw[black!65] (-.47,0)--(3.47,0);
+    \node[below] at (-.47,-1.4) {\(k\)};
+    \fill[black!73] (-.25,-17.1) rectangle ++(.19,5.8);
+    \node[anchor=west,font=\footnotesize] at (-.01,-14.2) {Both endpoints required};
+  \end{scope}
+  \begin{scope}[shift={(8.14cm,0cm)},x=1.53cm,y=.075cm]
+    \begin{scope}[shift={(0,-60)}]
+      \node[font=\small\bfseries] at (1.5,109.333) {Coverage within each group};
+      \foreach \v in {60,80,100}{
+        \draw[black!21] (-.47,\v)--(3.47,\v);
+        \node[left,font=\footnotesize] at (-.51,\v) {\(\v\%\)};
+      }
+      \draw[line width=.95pt] (0,86.73) -- (1,89.92) -- (2,93.19) -- (3,95.38);
+      \draw[black!80,densely dashed,line width=.8pt] (0,70.58) -- (1,72.08) -- (2,72.66) -- (3,70.61);
+      \foreach \x/\k/\share/\both/\inside/\other in \localdata {
+        \fill (\x,\inside) circle[radius=1.95pt];
+        \draw[fill=white,line width=.75pt] (\x,\other) circle[radius=1.95pt];
+        \node[below] at (\x,59.07) {\(\k\)};
+        \ifnum\x=0
+          \node[above,font=\footnotesize,inner sep=3pt] at (\x,\inside+1.0) {\(\inside\%\)};
+          \node[below,font=\footnotesize,inner sep=3pt] at (\x,\other-1.2) {\(\other\%\)};
+        \fi
+        \ifnum\x=3
+          \node[above,font=\footnotesize,inner sep=3pt,fill=white] at (\x,\inside+1.0) {\(\inside\%\)};
+          \node[below,font=\footnotesize,inner sep=3pt] at (\x,\other-1.2) {\(\other\%\)};
+        \fi
+      }
+      \node[font=\footnotesize] at (1.67,85.0) {Marked edges};
+      \node[font=\footnotesize] at (1.57,66.2) {Other edges};
+      \draw[black!65] (-.47,60)--(3.47,60);
+      \node[below] at (-.47,59.07) {\(k\)};
+      \node[font=\footnotesize] at (1.5,50.53) {Requests per graph};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}}
 \newcommand{\ViolationCurve}{%
 \begin{tikzpicture}[x=.084cm,y=.037cm,font=\small]
   \foreach \y in {0,25,50,75,100} {
@@ -879,73 +936,95 @@ fraction ranges from \(75.23\%\) to \(77.08\%\) at \(k=18\), and from
 \(83.26\%\) to \(85.80\%\) at \(k=144\). Even the largest early value is below the smallest
 late value. Appendix~\ref{sec:cert} gives the certificates.
 
-\continued{Experiment 2}{Why do the trees agree on more of the cost?}\label{sec:local}
-\noindent Mark an edge if it is the \emph{unique cheapest} edge incident to at
-least one of its endpoints. Call this set \(L\). We mark each edge once,
-before seeing the requests. This gives us the same two groups of edges
-at all four request counts.
+\continued{Experiment 2}{When does a local choice agree with OPT?}\label{sec:local}
+\noindent Greedy can sometimes match an optimal choice using only local edge
+weights. Before any requests arrive, mark the cheapest edge at each vertex
+if it is unique. Count an edge only once if both endpoints mark it.
 
 \begin{lemma}\label{lem:forced}
-If \(xy\in L\) and both endpoints are required, every optimal tree contains
-\(xy\). If the edge is strictly cheapest at \emph{both} endpoints, Greedy
-also buys it, in every order.
+Suppose \(x\) and \(y\) are both required. If \(xy\) is uniquely cheapest
+at \(x\), every optimum contains it. If it is also uniquely cheapest at
+\(y\), Greedy buys it in every arrival order.
 \end{lemma}
-\begin{proof}
-Suppose \(xy\) is strictly cheapest at \(x\). If an optimum omits it,
-add \(xy\) and delete the first edge of the old \(x\)-to-\(y\) path.
-The tree stays connected and costs strictly less, a contradiction.
 
-Now assume the edge is strictly cheapest at both ends. If one endpoint
-is already in the online tree when the other joins, the cheapest route
-from the new endpoint to the tree is the edge itself. Any shortest
-attachment passing through that endpoint must use this route. If the two
-first enter together, the shortest path between them must also be \(xy\).
+\begin{visual}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+    site/.style={circle,draw,fill=black,text=white,inner sep=1pt,minimum size=15pt},
+    path/.style={line width=.85pt,line cap=round},
+    dear/.style={line width=.8pt,dash pattern=on 3pt off 2pt}]
+  \begin{scope}
+    \node[site] (x) at (0,0) {\(x\)};
+    \node[site] (y) at (4.4,0) {\(y\)};
+    \node[hollow] (a) at (1.05,1.17) {};
+    \node[hollow] (b) at (3.35,1.17) {};
+    \draw[dear] (x)--(a);
+    \node at (.10,.86) {\(>w\)};
+    \draw[path] (a)--(1.79,1.17) (2.61,1.17)--(b)--(y);
+    \node at (2.2,1.17) {\(\cdots\)};
+    \draw[semithick] (.38,.71)--(.69,.48);
+    \draw[built] (x)--node[weight] {\(w\)} (y);
+    \node at (2.2,-.64) {(a) Replacing a heavier edge};
+  \end{scope}
+  \begin{scope}[shift={(7.95,0)}]
+    \node[site] (x) at (0,0) {\(x\)};
+    \node[site] (y) at (4.4,0) {\(y\)};
+    \node[hollow] (a) at (-.68,.84) {};
+    \node[hollow] (b) at (.56,1.19) {};
+    \node[hollow] (c) at (1.64,.81) {};
+    \node[hollow] (d) at (3.35,1.17) {};
+    \draw[path] (a)--(x)--(b)--(c);
+    \draw[unused] (c)--(d);
+    \draw[dear] (y)--(d);
+    \node at (4.30,.86) {\(>w\)};
+    \draw[built,-{Stealth[length=2.6mm]}] (y)--node[weight] {\(w\)} (x);
+    \node at (2.2,-.64) {(b) Greedy reaches \(x\) in one step};
+  \end{scope}
+\end{tikzpicture}
+\end{visual}
+\begin{proof}
+Write \(w=w_{xy}\). In (a), adding \(xy\) to a tree that omits it creates
+a cycle. Removing the first edge on the old path from \(x\) to \(y\) keeps
+the tree connected and saves money. Thus no optimum can omit \(xy\).
+
+In (b), \(x\) is already connected when \(y\) joins. Every alternative
+route from \(y\) costs more than \(w\) on its first step alone. The same
+argument works in reverse. If both enter on one shortest path, its
+segment between them must also be \(xy\).
 \end{proof}
 
-\lead{More edges have two required endpoints.}
-For any fixed edge, uniform sampling without replacement gives
+\lead{Why the request count matters.}
+More requests make it likelier that both ends of a marked edge are
+required. For a fixed edge, uniform sampling without replacement gives
 \[
  \Pr(x,y\in T)=\frac{k(k-1)}{n(n-1)}
- \quad\text{which rises from }0.99\%\text{ to }66.86\%\quad(n=176).
+ \simeq
+ \begin{cases}
+   0.99\% & k=18,\\
+   66.86\% & k=144
+ \end{cases}
+ \quad\text{for }n=176.
 \]
-\noindent The mean number of marked edges with both endpoints required grows
-from \(1.13\) to \(79.04\) per graph. Greedy can miss edges that are cheapest
-at only one end. At \(k=144\) it buys \(76.91\) of the \(79.04\) on average.
-That is \(97.30\%\) by count and \(96.00\%\) by cost.
+\noindent At \(k=144\), marked edges with two required endpoints account for
+\(45.66\) of every 100 units of OPT. Greedy buys \(43.84\) of those units.
+It can miss an edge that is cheapest at only one end.
 
-\topic{Where the shared cost grows}
-Within each group, \emph{coverage} is the fraction of optimal spending
-that Greedy shares. We sum the normalized costs before dividing.
 \begin{visual}
-\begin{tabular}{@{}rrrrr@{}}
-\toprule
-& & \multicolumn{2}{c}{Coverage within group} & \\
-\cmidrule(lr){3-4}
-\(k\)&OPT spent on \(L\)&\(L\)&Outside \(L\)&Overall coverage\\
-\midrule
-18&34.83\%&86.73\%&70.58\%&76.21\%\\
-36&38.22\%&89.92\%&72.08\%&78.90\%\\
-72&44.97\%&93.19\%&72.66\%&81.89\%\\
-144&56.34\%&95.38\%&70.61\%&84.57\%\\
-\bottomrule
-\end{tabular}
-\tablecap{The groups are fixed before sampling. The second column gives the
-weight of \(L\) in the average of the two coverage rates.}
-\label{tab:marked}
+\LocalEdges
+\fig{Dark segments show edges forced into every optimum by Lemma~\ref{lem:forced}.
+Coverage measures how much of each group's optimal cost Greedy shares.
+We normalize by OPT before pooling.}\label{fig:marked}
 \end{visual}
-\noindent Coverage outside \(L\) is about \(71\%\) at both \(k=18\) and \(k=144\).
-The optimum spends more of its budget on \(L\), where coverage is higher
-and improves further. At \(k=144\), the two groups leave the following
-amounts unshared per 100 units of OPT.
-\[
- 100u \simeq 56.34(1-0.9538)+43.66(1-0.7061) \simeq 15.43.
-\]
 
-\lead{Limits of the explanation.}
-Mean coverage rose and mean excess fell in all five additional batches.
-From 18 to 144 requests, coverage rose on 469 of the 500 main graphs.
-Mean excess fell on 396 of these and rose on 73. A higher premium can
-still outweigh the gain in coverage.
+\noindent Coverage on other edges is near \(71\%\) at both \(k=18\) and \(k=144\).
+Two changes lift overall coverage from \(76.21\%\) to \(84.57\%\).
+OPT spends a larger fraction on marked edges, where coverage is higher,
+and Greedy covers more of that spending. The premium in
+Figure~\ref{fig:overlap} therefore applies to a smaller share of OPT.
+
+\lead{Scope.}
+All five additional batches show higher mean coverage and lower mean
+excess. On 73 of the 500 main graphs the premium rose enough for both
+coverage and excess to increase.
 
 \nextsection{Matched trajectories}{When does an edge choice become irreversible?}\label{sec:prefix}
 \noindent Two different request counts in the main experiment need not share the
@@ -1353,7 +1432,7 @@ Command & What it checks or reproduces\\
 The project home is
 \href{https://github.com/Raysance/online-steiner-tree}{\texttt{github.com/Raysance/online-steiner-tree}}.
 \cmd{METHODS.md} documents the seeds and data fields. \cmd{results/overlap.csv}
-contains the budgets in Figure~\ref{fig:overlap} and the rates in Table~\ref{tab:marked}.
+contains the data for Figures~\ref{fig:overlap} and~\ref{fig:marked}.
 
 \lead{Scope and attribution.}
 The worst-case bounds and subset recurrence are classical. The fixed-set MST

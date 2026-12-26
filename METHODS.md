@@ -73,7 +73,7 @@ s = W * coverage inside L + (1 - W) * coverage outside L
 
 The measurements use all edges of L, even those with an optional endpoint. Separately, restrict L to edges with two required endpoints. Every optimum must contain each such edge. Otherwise adding it and deleting the heavier first edge on the old path from the qualifying endpoint would save cost. Greedy can miss it when only one endpoint qualifies. If both qualify, the later endpoint must join via this edge, or the shortest path bringing both in at once must contain it.
 
-A given edge has both endpoints requested with probability k(k−1)/(n(n−1)). Therefore the expected *absolute* weight of the restricted set, conditional on the graph, equals that probability times the weight of L. This uses linearity of expectation and does not imply a monotone normalized cost. The restricted-set hit rates pool edge counts or raw costs across runs as indicated. They are different from the two normalized coverage rates in the table.
+A given edge has both endpoints requested with probability k(k−1)/(n(n−1)). Therefore the expected *absolute* weight of the restricted set, conditional on the graph, equals that probability times the weight of L. This uses linearity of expectation and does not imply a monotone normalized cost. The restricted-set hit rates pool edge counts or raw costs across runs as indicated. The coverage plot uses the two fixed groups above. The dark part of each bar is the mean fraction of O spent on marked edges with both endpoints required. At k = 144 this fraction is 45.66%, with 43.84% of O also bought by Greedy. The latter value uses the entire optimal cost as its denominator.
 
 ### All choices of one optimal comparator
 
